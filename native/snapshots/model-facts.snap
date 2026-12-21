@@ -2998,26 +2998,40 @@ Message: homeless free lineUpAgain, move Piece, unpacked no
 ---
 
 [TestModelFacts/invalid-86 - 1]
-Diagnostic 1: step (11:17 - 11:26)
+Diagnostic 1: step (12:17 - 12:26)
 Message: step onReturned, 1 calls, inline into on
-  10 |   private async onShipped({ id, lines }: Shipped) { await Promise.all(lines.map((line) => this.bus.execute(BillCommand.forLine(id, line)))); }
-  11 |   private async onReturned(event: Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
+  11 |   private async onShipped({ id, lines }: Shipped) { await Promise.all(lines.map((line) => this.bus.execute(BillCommand.forLine(id, line)))); }
+  12 |   private async onReturned(event: Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
      |                 ~~~~~~~~~~
-  12 |   private async archive(event: Shipped | Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
+  13 |   private async archive(event: Shipped | Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
 
-Diagnostic 2: step (13:17 - 13:23)
+Diagnostic 2: step (14:17 - 14:23)
 Message: step forward, 2 calls, collaborator Bus through bus
-  12 |   private async archive(event: Shipped | Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
-  13 |   private async forward(event: Shipped | Returned) { await this.bus.execute(event); }
+  13 |   private async archive(event: Shipped | Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
+  14 |   private async forward(event: Shipped | Returned) { await this.bus.execute(event); }
      |                 ~~~~~~~
-  14 |   private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
+  15 |   private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
 
-Diagnostic 3: step (14:17 - 14:21)
+Diagnostic 3: step (15:17 - 15:21)
 Message: step again, 2 calls, collaborator Bus through bus
-  13 |   private async forward(event: Shipped | Returned) { await this.bus.execute(event); }
-  14 |   private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
+  14 |   private async forward(event: Shipped | Returned) { await this.bus.execute(event); }
+  15 |   private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
      |                 ~~~~~
-  15 | }
+  16 |   private async ensure(event: Returned) { if (event.id === "") throw new ShippingFailed(event.id); await this.bus.execute(event); }
+
+Diagnostic 4: step (16:17 - 16:22)
+Message: step ensure, 1 calls, move Returned through bus
+  15 |   private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
+  16 |   private async ensure(event: Returned) { if (event.id === "") throw new ShippingFailed(event.id); await this.bus.execute(event); }
+     |                 ~~~~~~
+  17 |   private async later(event: Returned) { const command = new ArchiveCommand({ id: event.id }); await this.bus.execute(command); }
+
+Diagnostic 5: step (18:17 - 18:22)
+Message: step parsed, 2 calls, collaborator Bus through bus
+  17 |   private async later(event: Returned) { const command = new ArchiveCommand({ id: event.id }); await this.bus.execute(command); }
+  18 |   private async parsed(id: string) { await this.bus.execute(new Returned(id)); }
+     |                 ~~~~~~
+  19 | }
 ---
 
 [TestModelFacts/invalid-87 - 1]

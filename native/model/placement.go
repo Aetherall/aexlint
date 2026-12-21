@@ -467,6 +467,12 @@ func instanceMember(symbol *ast.Symbol) bool {
 
 // rootParameter reports whether an expression reads through property accesses from a parameter of fn.
 func (m *Analyzer) rootParameter(n *ast.Node, fn *ast.Node) bool {
+	return m.readParameter(n, fn) != nil
+}
+
+// readParameter returns the parameter of fn an expression reads through property and element accesses, or the parameter
+// whose binding pattern declares the name it reads, or nil.
+func (m *Analyzer) readParameter(n *ast.Node, fn *ast.Node) *ast.Node {
 	for {
 		n = Unwrap(n)
 		if n.Kind != ast.KindPropertyAccessExpression && n.Kind != ast.KindElementAccessExpression {
@@ -475,17 +481,20 @@ func (m *Analyzer) rootParameter(n *ast.Node, fn *ast.Node) bool {
 		n = n.Expression()
 	}
 	if n.Kind != ast.KindIdentifier {
-		return false
+		return nil
 	}
 	symbol := m.ctx.TypeChecker.GetSymbolAtLocation(n)
 	if symbol == nil || symbol.ValueDeclaration == nil {
-		return false
+		return nil
 	}
 	declaration := symbol.ValueDeclaration
 	for declaration.Kind == ast.KindBindingElement {
 		declaration = declaration.Parent.Parent
 	}
-	return declaration.Kind == ast.KindParameter && declaration.Parent == fn
+	if declaration.Kind != ast.KindParameter || declaration.Parent != fn {
+		return nil
+	}
+	return declaration
 }
 
 // used reports whether the value of an expression is used rather than discarded by an expression statement.
@@ -1130,7 +1139,7 @@ func (m *Analyzer) PrivateStepOf(fn *ast.Node) (PrivateStep, bool) {
 		return PrivateStep{}, false
 	}
 	step := PrivateStep{Method: fn, Calls: calls}
-	if field := m.onlyField(fn); field != nil && !m.translates(fn) {
+	if field := m.onlyField(fn); field != nil && !m.translates(fn, field) {
 		if owner := m.TypeOwner(tc.GetTypeAtLocation(field.Name())); owner != nil {
 			step.Field = field
 			step.Home = Home{Kind: CollaboratorHome, Type: owner}
@@ -1147,15 +1156,32 @@ func (m *Analyzer) PrivateStepOf(fn *ast.Node) (PrivateStep, bool) {
 	return step, true
 }
 
-// translates reports whether fn builds a value of one project type from what it reads of another: a new expression, or
-// a call not made on this, whose value, awaited, has a project owner that is neither a collaborator nor the owner of
-// one of fn's parameters or of a member of their unions, with an argument reading one of those parameters, as
-// new ZipCommand({ id: event.id }). Such a method connects two owners, and the class doing the translation is its
-// home: neither the type it reads, which would then depend on the other, nor the collaborator it hands the result to.
-func (m *Analyzer) translates(fn *ast.Node) bool {
+// callOn reports whether call calls a method of the instance's field, as this.bus.execute(command).
+func (m *Analyzer) callOn(call *ast.Node, field *ast.Node) bool {
+	callee := Unwrap(call.Expression())
+	if callee.Kind != ast.KindPropertyAccessExpression {
+		return false
+	}
+	access := Unwrap(callee.Expression())
+	if access.Kind != ast.KindPropertyAccessExpression || Unwrap(access.Expression()).Kind != ast.KindThisKeyword {
+		return false
+	}
+	symbol := m.ctx.TypeChecker.GetSymbolAtLocation(access.Name())
+	return symbol != nil && symbol.ValueDeclaration == field
+}
+
+// translates reports whether fn hands its injected field a value of one project type built from what it reads of
+// another: an argument of a call on the field, directly or through a constant of fn initialized with it, that is a new
+// expression, or a call not made on this, whose value, awaited, has a project owner that is neither a collaborator nor
+// the owner of one of fn's parameters or of a member of their unions, with an argument reading a parameter of a project
+// type, as this.bus.execute(new ZipCommand({ id: event.id })). Such a method connects two owners, and the class
+// doing the translation is its home: neither the type it reads, which would then depend on the other, nor the
+// collaborator it hands the result to.
+func (m *Analyzer) translates(fn *ast.Node, field *ast.Node) bool {
 	outside := m.classWork(fn)
 	tc := m.ctx.TypeChecker
 	given := map[*ast.Symbol]bool{}
+	sources := map[*ast.Node]bool{}
 	for _, parameter := range fn.Parameters() {
 		t := tc.GetNonNullableType(tc.GetTypeAtLocation(parameter.Name()))
 		members := []*checker.Type{t}
@@ -1165,6 +1191,7 @@ func (m *Analyzer) translates(fn *ast.Node) bool {
 		for _, member := range members {
 			if owner := m.TypeOwner(member); owner != nil {
 				given[owner] = true
+				sources[parameter] = true
 			}
 		}
 	}
@@ -1175,7 +1202,7 @@ func (m *Analyzer) translates(fn *ast.Node) bool {
 			if outside(n) {
 				return false
 			}
-			if (n.Kind == ast.KindIdentifier || n.Kind == ast.KindPropertyAccessExpression) && m.rootParameter(n, fn) {
+			if (n.Kind == ast.KindIdentifier || n.Kind == ast.KindPropertyAccessExpression) && sources[m.readParameter(n, fn)] {
 				found = true
 			}
 			return found || n.ForEachChild(walk)
@@ -1183,28 +1210,45 @@ func (m *Analyzer) translates(fn *ast.Node) bool {
 		walk(argument)
 		return found
 	}
+	built := func(n *ast.Node) bool {
+		for n = Unwrap(n); n.Kind == ast.KindAwaitExpression; n = Unwrap(n.Expression()) {
+		}
+		if n.Kind == ast.KindIdentifier {
+			symbol := tc.GetSymbolAtLocation(n)
+			if symbol == nil || symbol.ValueDeclaration == nil || symbol.ValueDeclaration.Kind != ast.KindVariableDeclaration || !encloses(fn, symbol.ValueDeclaration) || !ast.IsVarConst(symbol.ValueDeclaration) || symbol.ValueDeclaration.Initializer() == nil {
+				return false
+			}
+			for n = Unwrap(symbol.ValueDeclaration.Initializer()); n.Kind == ast.KindAwaitExpression; n = Unwrap(n.Expression()) {
+			}
+		}
+		switch n.Kind {
+		case ast.KindNewExpression:
+		case ast.KindCallExpression:
+			callee := Unwrap(n.Expression())
+			for callee.Kind == ast.KindPropertyAccessExpression {
+				callee = Unwrap(callee.Expression())
+			}
+			if callee.Kind == ast.KindThisKeyword || callee.Kind == ast.KindSuperKeyword {
+				return false
+			}
+		default:
+			return false
+		}
+		t := tc.GetTypeAtLocation(n)
+		if awaited := checker.Checker_getAwaitedType(tc, t); awaited != nil {
+			t = awaited
+		}
+		owner := m.TypeOwner(t)
+		return owner != nil && !given[owner] && !m.Collaborator(owner) && slices.ContainsFunc(n.Arguments(), reads)
+	}
 	found := false
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
 		if outside(n) {
 			return false
 		}
-		built := n.Kind == ast.KindNewExpression
-		if n.Kind == ast.KindCallExpression {
-			callee := Unwrap(n.Expression())
-			for callee.Kind == ast.KindPropertyAccessExpression {
-				callee = Unwrap(callee.Expression())
-			}
-			built = callee.Kind != ast.KindThisKeyword && callee.Kind != ast.KindSuperKeyword
-		}
-		if built {
-			t := tc.GetTypeAtLocation(n)
-			if awaited := checker.Checker_getAwaitedType(tc, t); awaited != nil {
-				t = awaited
-			}
-			if owner := m.TypeOwner(t); owner != nil && !given[owner] && !m.Collaborator(owner) && slices.ContainsFunc(n.Arguments(), reads) {
-				found = true
-			}
+		if n.Kind == ast.KindCallExpression && m.callOn(n, field) && slices.ContainsFunc(n.Arguments(), built) {
+			found = true
 		}
 		return found || n.ForEachChild(walk)
 	}
@@ -1229,25 +1273,13 @@ func (m *Analyzer) forwards(fn *ast.Node, field *ast.Node) bool {
 		}
 		return declaration.Kind == ast.KindParameter && declaration.Parent == fn
 	}
-	onField := func(call *ast.Node) bool {
-		callee := Unwrap(call.Expression())
-		if callee.Kind != ast.KindPropertyAccessExpression {
-			return false
-		}
-		access := Unwrap(callee.Expression())
-		if access.Kind != ast.KindPropertyAccessExpression || Unwrap(access.Expression()).Kind != ast.KindThisKeyword {
-			return false
-		}
-		symbol := tc.GetSymbolAtLocation(access.Name())
-		return symbol != nil && symbol.ValueDeclaration == field
-	}
 	forwarded := func(read *ast.Node) bool {
 		for read.Parent != nil && (Unwrap(read.Parent) != read.Parent || read.Parent.Kind == ast.KindAwaitExpression) {
 			read = read.Parent
 		}
 		switch holder := read.Parent; holder.Kind {
 		case ast.KindCallExpression:
-			return holder.Expression() != read && onField(holder)
+			return holder.Expression() != read && m.callOn(holder, field)
 		case ast.KindConditionalExpression:
 			return holder.AsConditionalExpression().Condition == read
 		case ast.KindIfStatement:
