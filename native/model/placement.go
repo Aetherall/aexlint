@@ -211,6 +211,98 @@ func nestedMember(n *ast.Node) bool {
 	return n.Parent != nil && ast.IsClassLike(n.Parent) && ast.IsClassElement(n)
 }
 
+// classWork returns whether a node met in fn's body is the work of a class declared there rather than fn's (see
+// nestedMember): a member of such a class, or the declaration of a local function (a function declaration, or a
+// variable initialized with an arrow function or function expression) that only that work runs, every reference to it
+// being in a class member or in another such local function. A local function fn calls itself, or never refers to,
+// stays fn's work.
+func (m *Analyzer) classWork(fn *ast.Node) func(*ast.Node) bool {
+	locals := map[*ast.Symbol]*ast.Node{}
+	declarations := map[*ast.Node]*ast.Symbol{}
+	names := map[string]bool{}
+	var collect func(*ast.Node) bool
+	collect = func(n *ast.Node) bool {
+		if nestedMember(n) {
+			return false
+		}
+		declared := n.Kind == ast.KindFunctionDeclaration && n.Name() != nil
+		if n.Kind == ast.KindVariableDeclaration && n.Name().Kind == ast.KindIdentifier {
+			if initializer := n.Initializer(); initializer != nil {
+				initializer = Unwrap(initializer)
+				declared = initializer.Kind == ast.KindArrowFunction || initializer.Kind == ast.KindFunctionExpression
+			}
+		}
+		if declared && n.Symbol() != nil {
+			locals[n.Symbol()] = n
+			declarations[n] = n.Symbol()
+			names[n.Name().Text()] = true
+		}
+		n.ForEachChild(collect)
+		return false
+	}
+	fn.Body().ForEachChild(collect)
+	if len(locals) == 0 {
+		return nestedMember
+	}
+	tc := m.ctx.TypeChecker
+	body := fn.Body()
+	inClass := map[*ast.Symbol]bool{}
+	from := map[*ast.Symbol][]*ast.Symbol{}
+	byFn := map[*ast.Symbol]bool{}
+	var walk func(*ast.Node) bool
+	walk = func(n *ast.Node) bool {
+		if n.Kind == ast.KindIdentifier && names[n.Text()] {
+			if symbol := tc.GetSymbolAtLocation(n); symbol != nil && locals[symbol] != nil && locals[symbol].Name() != n {
+				context := (*ast.Symbol)(nil)
+				member, self := false, false
+				for a := n.Parent; a != nil && a != body; a = a.Parent {
+					if nestedMember(a) {
+						member = true
+						break
+					}
+					if local, ok := declarations[a]; ok {
+						self = local == symbol
+						context = local
+						break
+					}
+				}
+				switch {
+				case self:
+				case member:
+					inClass[symbol] = true
+				case context != nil:
+					from[symbol] = append(from[symbol], context)
+				default:
+					byFn[symbol] = true
+				}
+			}
+		}
+		n.ForEachChild(walk)
+		return false
+	}
+	body.ForEachChild(walk)
+	only := map[*ast.Symbol]bool{}
+	for symbol := range locals {
+		only[symbol] = !byFn[symbol] && (inClass[symbol] || len(from[symbol]) > 0)
+	}
+	for changed := true; changed; {
+		changed = false
+		for symbol, ok := range only {
+			if ok && slices.ContainsFunc(from[symbol], func(caller *ast.Symbol) bool { return !only[caller] }) {
+				only[symbol] = false
+				changed = true
+			}
+		}
+	}
+	return func(n *ast.Node) bool {
+		if nestedMember(n) {
+			return true
+		}
+		symbol, ok := declarations[n]
+		return ok && only[symbol]
+	}
+}
+
 // usesThis reports whether a function uses this or super of its own, in its body or the arrow functions it declares.
 func usesThis(fn *ast.Node) bool {
 	found := false
@@ -408,6 +500,7 @@ func used(n *ast.Node) bool {
 // leaving out reads of this.
 func (m *Analyzer) typeReads(fn *ast.Node) bodyReads {
 	tc := m.ctx.TypeChecker
+	outside := m.classWork(fn)
 	r := bodyReads{}
 	read := func(owner *ast.Symbol, receiver *ast.Node) {
 		r.Reads.add(owner)
@@ -417,7 +510,7 @@ func (m *Analyzer) typeReads(fn *ast.Node) bodyReads {
 	}
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
-		if ast.IsTypeNode(n) || nestedMember(n) {
+		if ast.IsTypeNode(n) || outside(n) {
 			return false
 		}
 		switch n.Kind {
@@ -579,6 +672,7 @@ func (m *Analyzer) valueParameter(parameter *ast.Node, fn *ast.Node) bool {
 // callsMethodOf reports whether fn calls a method on a parameter: a call whose callee is a property of the parameter
 // itself, as request.isDone().
 func (m *Analyzer) callsMethodOf(parameter *ast.Node, fn *ast.Node) bool {
+	outside := m.classWork(fn)
 	if parameter.Name().Kind != ast.KindIdentifier {
 		return false
 	}
@@ -587,7 +681,7 @@ func (m *Analyzer) callsMethodOf(parameter *ast.Node, fn *ast.Node) bool {
 	found := false
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
-		if nestedMember(n) {
+		if outside(n) {
 			return false
 		}
 		if n.Kind == ast.KindCallExpression {
@@ -1005,6 +1099,7 @@ func (m *Analyzer) PrivateStepOf(fn *ast.Node) (PrivateStep, bool) {
 // a call on field, or the bare test of a conditional or if choosing between such calls. A read fn computes with, as
 // visit.leftAt ?? this.watch.now(), is not forwarded.
 func (m *Analyzer) forwards(fn *ast.Node, field *ast.Node) bool {
+	outside := m.classWork(fn)
 	tc := m.ctx.TypeChecker
 	parameter := func(symbol *ast.Symbol) bool {
 		if symbol == nil || symbol.ValueDeclaration == nil {
@@ -1046,7 +1141,7 @@ func (m *Analyzer) forwards(fn *ast.Node, field *ast.Node) bool {
 	ok := true
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
-		if nestedMember(n) {
+		if outside(n) {
 			return false
 		}
 		switch {
@@ -1074,12 +1169,13 @@ func (m *Analyzer) forwards(fn *ast.Node, field *ast.Node) bool {
 // onlyField returns the injected field that is the only instance state fn uses, when every use of it calls a member of
 // it, or nil.
 func (m *Analyzer) onlyField(fn *ast.Node) *ast.Node {
+	outside := m.classWork(fn)
 	tc := m.ctx.TypeChecker
 	var field *ast.Node
 	ok := true
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
-		if nestedMember(n) {
+		if outside(n) {
 			return false
 		}
 		if (n.Kind == ast.KindThisKeyword || n.Kind == ast.KindSuperKeyword) && ast.GetThisContainer(n, false, false) == fn {

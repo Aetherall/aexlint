@@ -2965,4 +2965,12 @@ Message: homeless free lockView, move Lock, unpacked no
   20 | export function untils(locks: Lock[]) { return locks.map(function until(lock) { return lock.until; }); }
   21 | export function lockView(lock: Lock) { return { owner() { return lock.owner; } }; }
      |                 ~~~~~~~~
+  22 | export function Leased(name: string) {
+
+Diagnostic 5: homeless (29:17 - 29:22)
+Message: homeless free Shared, move Lock, unpacked no
+  28 | }
+  29 | export function Shared(name: string) {
+     |                 ~~~~~~
+  30 |   const ownerOf = (lock: Lock) => lock.owner;
 ---

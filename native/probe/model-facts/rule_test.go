@@ -2118,7 +2118,19 @@ export function MixedLocks(base: Base) {
 }
 export function owners(locks: Lock[]) { return locks.map((lock) => lock.owner); }
 export function untils(locks: Lock[]) { return locks.map(function until(lock) { return lock.until; }); }
-export function lockView(lock: Lock) { return { owner() { return lock.owner; } }; }`, Options: only("homeless"), Errors: facts("homeless", 4)},
+export function lockView(lock: Lock) { return { owner() { return lock.owner; } }; }
+export function Leased(name: string) {
+  const ownerOf = (lock: Lock) => lock.owner;
+  const expired = (lock: Lock, at: number) => lock.until < at && ownerOf(lock) !== "";
+  function late(lock: Lock): boolean { return late(lock) || lock.until < 0; }
+  class Leased { readonly name = name; check(lock: Lock) { return expired(lock, 0) || late(lock); } }
+  return Leased;
+}
+export function Shared(name: string) {
+  const ownerOf = (lock: Lock) => lock.owner;
+  class Shared { readonly name = name; owner(lock: Lock) { return ownerOf(lock); } }
+  return [ownerOf(new Lock(name, 0)), Shared];
+}`, Options: only("homeless"), Errors: facts("homeless", 5)},
 		},
 	)
 }
