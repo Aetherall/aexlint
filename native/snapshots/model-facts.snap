@@ -2889,3 +2889,51 @@ Message: homeless free sets, move AnyStep, unpacked no
      |                 ~~~~
   10 | export function steps(): AnyStep[] { return []; }
 ---
+
+[TestModelFacts/invalid-81 - 1]
+Diagnostic 1: homeless (5:17 - 5:23)
+Message: homeless free stateOf, move Job, unpacked no
+   4 | export class Stamp { constructor(readonly at: number) {} }
+   5 | export function stateOf(job: Job): JobState { return job.isDone() ? { status: "done", result: job.result } : { status: "failed" }; }
+     |                 ~~~~~~~
+   6 | export function stampOf(arrival: Arrival): Stamp { return new Stamp(arrival.at); }
+
+Diagnostic 2: homeless (6:17 - 6:23)
+Message: homeless free stampOf, factory Stamp, unpacked no
+   5 | export function stateOf(job: Job): JobState { return job.isDone() ? { status: "done", result: job.result } : { status: "failed" }; }
+   6 | export function stampOf(arrival: Arrival): Stamp { return new Stamp(arrival.at); }
+     |                 ~~~~~~~
+   7 | export const seen: { jobs: Job[]; arrivals: Arrival[] } = { jobs: [], arrivals: [] };
+---
+
+[TestModelFacts/invalid-82 - 1]
+Diagnostic 1: homeless (2:17 - 2:25)
+Message: homeless free queuePath, move Transport, unpacked yes
+   1 | export class Engine { constructor(readonly service: string) {} }
+   2 | export function queuePath(project: string, engine: Engine, slug: string) { return project + engine.service + slug; }
+     |                 ~~~~~~~~~
+   3 | export class Transport {
+---
+
+[TestModelFacts/invalid-83 - 1]
+Diagnostic 1: step (8:17 - 8:26)
+Message: step templateOf, 1 calls, collaborator TemplateStore through templates
+   7 |   async run(request: Request) { return [await this.templateOf(request), this.dueOf(request), await this.named(request)]; }
+   8 |   private async templateOf({ schema, template }: Request) { return template ? await this.templates.load(template) : await this.templates.loadDefault(schema); }
+     |                 ~~~~~~~~~~
+   9 |   private dueOf(request: Request) { return request.due ?? this.watch.now(); }
+
+Diagnostic 2: step (9:11 - 9:15)
+Message: step dueOf, 1 calls, move Request through watch
+   8 |   private async templateOf({ schema, template }: Request) { return template ? await this.templates.load(template) : await this.templates.loadDefault(schema); }
+   9 |   private dueOf(request: Request) { return request.due ?? this.watch.now(); }
+     |           ~~~~~
+  10 |   private async named(request: Request) { return this.templates.load(request.template ?? request.schema); }
+
+Diagnostic 3: step (10:17 - 10:21)
+Message: step named, 1 calls, move Request through templates
+   9 |   private dueOf(request: Request) { return request.due ?? this.watch.now(); }
+  10 |   private async named(request: Request) { return this.templates.load(request.template ?? request.schema); }
+     |                 ~~~~~
+  11 | }
+---

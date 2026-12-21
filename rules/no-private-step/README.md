@@ -41,7 +41,7 @@ export class Attendant {
 }
 ```
 
-When the method also reads members of a project type it is given, as `visit.leftAt ?? this.watch.now()`, the knowledge is that type's: move to `Visit`.
+When the method also reads members of a project type it is given and computes with them, as `visit.leftAt ?? this.watch.now()`, the knowledge is that type's: move to `Visit`. When it only forwards them to the field's calls, as `templateId ? this.templates.load(templateId) : this.templates.loadDefault(schemaId)`, the knowledge is the collaborator's: move into its type.
 
 Accepted: a method called from two or more places that uses its class's state, as `record(item) { this.#sold.push(item); }`; a method referenced other than by a call, such as a callback `this.label`; a recursive method; an unused one.
 
@@ -51,7 +51,7 @@ Only a dependency's type can make the difference. A private `entry(item) { retur
 
 - A private method is a method declared `private` or with a `#` name, with a body. Its calls are every reference to it in its class; each must be a call from another member.
 - A private method using no `this` or `super` and reading or building a project type is left to [no-homeless-function](../no-homeless-function/README.md), which names the type it belongs to.
-- Collaborator step: the only instance state the method uses, `this` and `super` in its body and arrow functions, is one field, every use calling a member of it, the field is injected (a constructor parameter property, or a property without initializer the constructor assigns from one of its parameters), and its type has a project owner (see [the glossary](../../docs/design/decision-model.md)). This is reported at any number of calls, and wins over inlining. When the method also reads members of a project type through one of its parameters, the home is the type read most there.
+- Collaborator step: the only instance state the method uses, `this` and `super` in its body and arrow functions, is one field, every use calling a member of it, the field is injected (a constructor parameter property, or a property without initializer the constructor assigns from one of its parameters), and its type has a project owner (see [the glossary](../../docs/design/decision-model.md)). This is reported at any number of calls, and wins over inlining. When the method also reads members of a project type through one of its parameters, the home is the type read most there, unless every such read is forwarded: each read (a property access on the parameter, or a name it destructures) is, as a whole, an argument of a call on the field, or the bare test of a conditional or `if` choosing between such calls. A read combined with anything else, as an operand of `??` or a comparison, is computing.
 - Once-called step: otherwise, exactly one call.
 
 ## Reporting and limits

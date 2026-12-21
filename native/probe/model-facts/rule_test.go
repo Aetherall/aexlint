@@ -2074,6 +2074,30 @@ export const AnyStep = Either({ SetAmount, Clear });
 export type AnyStep = (typeof AnyStep)["$inline"];
 export function sets(step: AnyStep): boolean { return step instanceof SetAmount && step.amount instanceof Amount; }
 export function steps(): AnyStep[] { return []; }`, Options: only("homeless"), Errors: facts("homeless", 1)},
+			{Code: `export class Job { constructor(readonly result: string, readonly failed: boolean) {} isDone() { return !this.failed; } }
+export class Arrival { constructor(readonly at: number) {} describe() { return String(this.at); } }
+export type JobState = { status: "done"; result: string } | { status: "failed" };
+export class Stamp { constructor(readonly at: number) {} }
+export function stateOf(job: Job): JobState { return job.isDone() ? { status: "done", result: job.result } : { status: "failed" }; }
+export function stampOf(arrival: Arrival): Stamp { return new Stamp(arrival.at); }
+export const seen: { jobs: Job[]; arrivals: Arrival[] } = { jobs: [], arrivals: [] };`, Options: only("homeless"), Errors: facts("homeless", 2)},
+			{Code: `export class Engine { constructor(readonly service: string) {} }
+export function queuePath(project: string, engine: Engine, slug: string) { return project + engine.service + slug; }
+export class Transport {
+  constructor(readonly project: string, readonly engine: Engine, readonly slug: string) {}
+  path() { return queuePath(this.project, this.engine, this.slug); }
+}`, Options: only("homeless"), Errors: facts("homeless", 1)},
+			{Code: `export class Template { constructor(readonly id: string) {} }
+export interface TemplateStore { load(id: string): Promise<Template>; loadDefault(schema: string): Promise<Template> }
+export interface Watch { now(): Date }
+export class Request { constructor(readonly schema: string, readonly template?: string, readonly due?: Date) {} }
+export class Handler {
+  constructor(private readonly templates: TemplateStore, private readonly watch: Watch) {}
+  async run(request: Request) { return [await this.templateOf(request), this.dueOf(request), await this.named(request)]; }
+  private async templateOf({ schema, template }: Request) { return template ? await this.templates.load(template) : await this.templates.loadDefault(schema); }
+  private dueOf(request: Request) { return request.due ?? this.watch.now(); }
+  private async named(request: Request) { return this.templates.load(request.template ?? request.schema); }
+}`, Options: only("step"), Errors: facts("step", 3)},
 		},
 	)
 }

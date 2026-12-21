@@ -551,17 +551,41 @@ func (m *Analyzer) typeKind(t *checker.Type) parameterKind {
 	return kind
 }
 
-// valueParameter reports whether a parameter holds a value rather than a service: plain data, or an object offering
-// methods whose type has a project owner that is not a collaborator.
-func (m *Analyzer) valueParameter(parameter *ast.Node) bool {
+// valueParameter reports whether fn uses a parameter as plain data: its type offers no methods, or it is an object
+// offering methods whose type has a project owner that is not a collaborator and fn calls none of its methods.
+func (m *Analyzer) valueParameter(parameter *ast.Node, fn *ast.Node) bool {
 	switch m.parameterKind(parameter) {
 	case dataParameter:
 		return true
 	case behaviourParameter:
 		owner := m.TypeOwner(m.ctx.TypeChecker.GetTypeAtLocation(parameter.Name()))
-		return owner != nil && !m.Collaborator(owner)
+		return owner != nil && !m.Collaborator(owner) && !m.callsMethodOf(parameter, fn)
 	}
 	return false
+}
+
+// callsMethodOf reports whether fn calls a method on a parameter: a call whose callee is a property of the parameter
+// itself, as request.isDone().
+func (m *Analyzer) callsMethodOf(parameter *ast.Node, fn *ast.Node) bool {
+	if parameter.Name().Kind != ast.KindIdentifier {
+		return false
+	}
+	tc := m.ctx.TypeChecker
+	symbol := tc.GetSymbolAtLocation(parameter.Name())
+	found := false
+	var walk func(*ast.Node) bool
+	walk = func(n *ast.Node) bool {
+		if n.Kind == ast.KindCallExpression {
+			if callee := Unwrap(n.Expression()); callee.Kind == ast.KindPropertyAccessExpression {
+				if receiver := Unwrap(callee.Expression()); receiver.Kind == ast.KindIdentifier && tc.GetSymbolAtLocation(receiver) == symbol {
+					found = true
+				}
+			}
+		}
+		return found || n.ForEachChild(walk)
+	}
+	fn.Body().ForEachChild(walk)
+	return found
 }
 
 // collaboratorParameter reports whether a parameter's type is a project collaborator (see Collaborator), a type from
@@ -585,8 +609,8 @@ func (m *Analyzer) collaboratorParameter(parameter *ast.Node) bool {
 
 // HomelessOf reads fn as a homeless function: a free function, a member of a static-only class or an object of
 // functions, or a private method using no instance state, that reads or builds project types. Its home is, in order:
-// for a function reading and building none, the type whose fields every caller unpacking a value into it passes (see
-// Unpacked); for one plain-data parameter turned into another project type, a factory on the built type; the type
+// the type whose primitive fields the callers unpacking a value into it pass (see unpacked); for one parameter used as
+// plain data turned into another project type, a factory on the built type; the type
 // whose instance members it reads most; the class of a command it constructs for a collaborator whose result it uses;
 // the collaborator it calls most; and the type it builds. Wiring, whose parameters all offer methods and which returns
 // no project value, and functions reading, building and unpacking nothing, are not homeless.
@@ -616,8 +640,14 @@ func (m *Analyzer) HomelessOf(fn *ast.Node) (Homeless, bool) {
 	r.Reads = m.withoutShapes(r.Reads, fn)
 	r.Commands = m.withoutShapes(r.Commands, fn)
 	r.Calls = m.withoutShapes(r.Calls, fn)
+	unpacked := m.unpacked(fn)
+	if unpacked != nil && m.ownShape(unpacked, fn) {
+		unpacked = nil
+	}
 	switch {
-	case len(data) == 1 && m.valueParameter(data[0]) && built != nil && built != m.TypeOwner(m.ctx.TypeChecker.GetTypeAtLocation(data[0].Name())):
+	case unpacked != nil:
+		found.Home = Home{Kind: MoveHome, Type: unpacked, Unpacked: true}
+	case len(data) == 1 && m.valueParameter(data[0], fn) && built != nil && built != m.TypeOwner(m.ctx.TypeChecker.GetTypeAtLocation(data[0].Name())):
 		found.Home = Home{Kind: FactoryHome, Type: built}
 	case len(r.Reads.order) > 0:
 		found.Home = Home{Kind: MoveHome, Type: r.Reads.top()}
@@ -628,11 +658,7 @@ func (m *Analyzer) HomelessOf(fn *ast.Node) (Homeless, bool) {
 	case built != nil:
 		found.Home = Home{Kind: FactoryHome, Type: built}
 	default:
-		unpacked := m.unpacked(fn)
-		if unpacked == nil || m.ownShape(unpacked, fn) {
-			return Homeless{}, false
-		}
-		found.Home = Home{Kind: MoveHome, Type: unpacked, Unpacked: true}
+		return Homeless{}, false
 	}
 	return found, true
 }
@@ -736,7 +762,7 @@ func (m *Analyzer) inputShape(owner *ast.Symbol, fn *ast.Node) bool {
 }
 
 // unpacked returns the project type whose fields the calls to fn unpack, the one they unpack most, or nil: a call
-// unpacks a value when two or more of its arguments read a property of one variable or of this.
+// unpacks a value when two or more of its primitive arguments read a property of one variable or of this.
 func (m *Analyzer) unpacked(fn *ast.Node) *ast.Symbol {
 	tc := m.ctx.TypeChecker
 	found := counts{}
@@ -745,7 +771,7 @@ func (m *Analyzer) unpacked(fn *ast.Node) *ast.Symbol {
 		owners := map[any]*ast.Symbol{}
 		for _, argument := range call.Arguments() {
 			argument = Unwrap(argument)
-			if argument.Kind != ast.KindPropertyAccessExpression {
+			if argument.Kind != ast.KindPropertyAccessExpression || m.typeKind(tc.GetTypeAtLocation(argument)) != primitiveParameter {
 				continue
 			}
 			root := Unwrap(argument.Expression())
@@ -946,7 +972,7 @@ func (m *Analyzer) PrivateStepOf(fn *ast.Node) (PrivateStep, bool) {
 		if owner := m.TypeOwner(tc.GetTypeAtLocation(field.Name())); owner != nil {
 			step.Field = field
 			step.Home = Home{Kind: CollaboratorHome, Type: owner}
-			if r := m.typeReads(fn); len(r.ParameterReads.order) > 0 {
+			if r := m.typeReads(fn); len(r.ParameterReads.order) > 0 && !m.forwards(fn, field) {
 				step.Home = Home{Kind: MoveHome, Type: r.ParameterReads.top()}
 			}
 			return step, true
@@ -957,6 +983,74 @@ func (m *Analyzer) PrivateStepOf(fn *ast.Node) (PrivateStep, bool) {
 	}
 	step.Home = Home{Kind: InlineHome, Caller: classMember(calls[0])}
 	return step, true
+}
+
+// forwards reports whether everything fn reads from its parameters only reaches its injected field's calls: each read
+// of a parameter's member (a property access on the parameter, or a name it destructures) is, as a whole, an argument of
+// a call on field, or the bare test of a conditional or if choosing between such calls. A read fn computes with, as
+// visit.leftAt ?? this.watch.now(), is not forwarded.
+func (m *Analyzer) forwards(fn *ast.Node, field *ast.Node) bool {
+	tc := m.ctx.TypeChecker
+	parameter := func(symbol *ast.Symbol) bool {
+		if symbol == nil || symbol.ValueDeclaration == nil {
+			return false
+		}
+		declaration := symbol.ValueDeclaration
+		for declaration.Kind == ast.KindBindingElement {
+			declaration = declaration.Parent.Parent
+		}
+		return declaration.Kind == ast.KindParameter && declaration.Parent == fn
+	}
+	onField := func(call *ast.Node) bool {
+		callee := Unwrap(call.Expression())
+		if callee.Kind != ast.KindPropertyAccessExpression {
+			return false
+		}
+		access := Unwrap(callee.Expression())
+		if access.Kind != ast.KindPropertyAccessExpression || Unwrap(access.Expression()).Kind != ast.KindThisKeyword {
+			return false
+		}
+		symbol := tc.GetSymbolAtLocation(access.Name())
+		return symbol != nil && symbol.ValueDeclaration == field
+	}
+	forwarded := func(read *ast.Node) bool {
+		for read.Parent != nil && (Unwrap(read.Parent) != read.Parent || read.Parent.Kind == ast.KindAwaitExpression) {
+			read = read.Parent
+		}
+		switch holder := read.Parent; holder.Kind {
+		case ast.KindCallExpression:
+			return holder.Expression() != read && onField(holder)
+		case ast.KindConditionalExpression:
+			return holder.AsConditionalExpression().Condition == read
+		case ast.KindIfStatement:
+			return holder.Expression() == read
+		}
+		return false
+	}
+	reads := 0
+	ok := true
+	var walk func(*ast.Node) bool
+	walk = func(n *ast.Node) bool {
+		switch {
+		case n.Kind == ast.KindPropertyAccessExpression && Unwrap(n.Expression()).Kind == ast.KindIdentifier && parameter(tc.GetSymbolAtLocation(Unwrap(n.Expression()))):
+			read := n
+			for read.Parent.Kind == ast.KindPropertyAccessExpression && read.Parent.Expression() == read {
+				read = read.Parent
+			}
+			reads++
+			ok = forwarded(read)
+			return !ok
+		case n.Kind == ast.KindIdentifier && n.Parent.Kind != ast.KindPropertyAccessExpression || n.Kind == ast.KindIdentifier && n.Parent.Expression() == n:
+			if symbol := tc.GetSymbolAtLocation(n); symbol != nil && symbol.ValueDeclaration != nil && symbol.ValueDeclaration.Kind == ast.KindBindingElement && parameter(symbol) {
+				reads++
+				ok = forwarded(n)
+				return !ok
+			}
+		}
+		return n.ForEachChild(walk)
+	}
+	fn.Body().ForEachChild(walk)
+	return ok && reads > 0
 }
 
 // onlyField returns the injected field that is the only instance state fn uses, when every use of it calls a member of
