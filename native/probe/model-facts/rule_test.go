@@ -2052,6 +2052,18 @@ export const Switch = ({ on }: SwitchProps): string => (on ? "on" : "off");
 export interface BadgeProps { readonly text: string }
 export function Badge(props: BadgeProps): string { return props.text; }
 export function Framed(props: BadgeProps): string { return "[" + props.text + "]"; }`, Options: only("homeless"), Errors: facts("homeless", 3)},
+			{Code: `type Made<S> = { readonly [K in keyof S]: S[K] extends new (...args: any[]) => infer I ? I : S[K] };
+declare function Shape<S>(shape: S): new (props: Made<S>) => Made<S>;
+export class Amount { constructor(readonly cents: number) {} }
+export class SetAmount extends Shape({ amount: Amount, field: String }) {}
+export class Clear extends Shape({ field: String }) {}
+export type AnyStep = SetAmount | Clear;
+export function sets(step: AnyStep): boolean { return step instanceof SetAmount && step.amount instanceof Amount; }
+export function amountOf(step: SetAmount) { return step.amount; }
+export function fieldOf(step: Clear): string { return step.field.toString(); }
+export function narrowed(step: AnyStep): number { if (step instanceof SetAmount) { return step.field.length; } return 0; }
+export function inst(step: SetAmount): boolean { return step.amount instanceof Amount; }
+export function whole(step: AnyStep): string { return step.field.toString(); }`, Options: only("homeless"), Errors: facts("homeless", 6)},
 		},
 	)
 }

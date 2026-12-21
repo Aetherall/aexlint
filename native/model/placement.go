@@ -346,6 +346,10 @@ func instanceMember(symbol *ast.Symbol) bool {
 	for _, declaration := range symbol.Declarations {
 		switch declaration.Kind {
 		case ast.KindPropertySignature, ast.KindMethodSignature, ast.KindParameter:
+		case ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment:
+			if declaration.Parent.Kind != ast.KindObjectLiteralExpression {
+				return false
+			}
 		case ast.KindPropertyDeclaration, ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindSetAccessor:
 			if ast.HasSyntacticModifier(declaration, ast.ModifierFlagsStatic) || !ast.IsClassLike(declaration.Parent) && declaration.Parent.Kind != ast.KindObjectLiteralExpression {
 				return false

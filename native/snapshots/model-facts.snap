@@ -2837,3 +2837,46 @@ Message: homeless free Framed, move BadgeProps, unpacked no
    8 | export function Framed(props: BadgeProps): string { return "[" + props.text + "]"; }
      |                 ~~~~~~
 ---
+
+[TestModelFacts/invalid-79 - 1]
+Diagnostic 1: homeless (7:17 - 7:20)
+Message: homeless free sets, move AnyStep, unpacked no
+   6 | export type AnyStep = SetAmount | Clear;
+   7 | export function sets(step: AnyStep): boolean { return step instanceof SetAmount && step.amount instanceof Amount; }
+     |                 ~~~~
+   8 | export function amountOf(step: SetAmount) { return step.amount; }
+
+Diagnostic 2: homeless (8:17 - 8:24)
+Message: homeless free amountOf, factory Amount, unpacked no
+   7 | export function sets(step: AnyStep): boolean { return step instanceof SetAmount && step.amount instanceof Amount; }
+   8 | export function amountOf(step: SetAmount) { return step.amount; }
+     |                 ~~~~~~~~
+   9 | export function fieldOf(step: Clear): string { return step.field.toString(); }
+
+Diagnostic 3: homeless (9:17 - 9:23)
+Message: homeless free fieldOf, move Clear, unpacked no
+   8 | export function amountOf(step: SetAmount) { return step.amount; }
+   9 | export function fieldOf(step: Clear): string { return step.field.toString(); }
+     |                 ~~~~~~~
+  10 | export function narrowed(step: AnyStep): number { if (step instanceof SetAmount) { return step.field.length; } return 0; }
+
+Diagnostic 4: homeless (10:17 - 10:24)
+Message: homeless free narrowed, move AnyStep, unpacked no
+   9 | export function fieldOf(step: Clear): string { return step.field.toString(); }
+  10 | export function narrowed(step: AnyStep): number { if (step instanceof SetAmount) { return step.field.length; } return 0; }
+     |                 ~~~~~~~~
+  11 | export function inst(step: SetAmount): boolean { return step.amount instanceof Amount; }
+
+Diagnostic 5: homeless (11:17 - 11:20)
+Message: homeless free inst, move SetAmount, unpacked no
+  10 | export function narrowed(step: AnyStep): number { if (step instanceof SetAmount) { return step.field.length; } return 0; }
+  11 | export function inst(step: SetAmount): boolean { return step.amount instanceof Amount; }
+     |                 ~~~~
+  12 | export function whole(step: AnyStep): string { return step.field.toString(); }
+
+Diagnostic 6: homeless (12:17 - 12:21)
+Message: homeless free whole, move AnyStep, unpacked no
+  11 | export function inst(step: SetAmount): boolean { return step.amount instanceof Amount; }
+  12 | export function whole(step: AnyStep): string { return step.field.toString(); }
+     |                 ~~~~~
+---
