@@ -1077,7 +1077,7 @@ func (m *Analyzer) PrivateStepOf(fn *ast.Node) (PrivateStep, bool) {
 		return PrivateStep{}, false
 	}
 	step := PrivateStep{Method: fn, Calls: calls}
-	if field := m.onlyField(fn); field != nil {
+	if field := m.onlyField(fn); field != nil && !m.translates(fn) {
 		if owner := m.TypeOwner(tc.GetTypeAtLocation(field.Name())); owner != nil {
 			step.Field = field
 			step.Home = Home{Kind: CollaboratorHome, Type: owner}
@@ -1092,6 +1092,71 @@ func (m *Analyzer) PrivateStepOf(fn *ast.Node) (PrivateStep, bool) {
 	}
 	step.Home = Home{Kind: InlineHome, Caller: classMember(calls[0])}
 	return step, true
+}
+
+// translates reports whether fn builds a value of one project type from what it reads of another: a new expression, or
+// a call not made on this, whose value, awaited, has a project owner that is neither a collaborator nor the owner of
+// one of fn's parameters or of a member of their unions, with an argument reading one of those parameters, as
+// new ZipCommand({ id: event.id }). Such a method connects two owners, and the class doing the translation is its
+// home: neither the type it reads, which would then depend on the other, nor the collaborator it hands the result to.
+func (m *Analyzer) translates(fn *ast.Node) bool {
+	outside := m.classWork(fn)
+	tc := m.ctx.TypeChecker
+	given := map[*ast.Symbol]bool{}
+	for _, parameter := range fn.Parameters() {
+		t := tc.GetNonNullableType(tc.GetTypeAtLocation(parameter.Name()))
+		members := []*checker.Type{t}
+		if t.Flags()&checker.TypeFlagsUnion != 0 {
+			members = append(members, t.Types()...)
+		}
+		for _, member := range members {
+			if owner := m.TypeOwner(member); owner != nil {
+				given[owner] = true
+			}
+		}
+	}
+	reads := func(argument *ast.Node) bool {
+		found := false
+		var walk func(*ast.Node) bool
+		walk = func(n *ast.Node) bool {
+			if outside(n) {
+				return false
+			}
+			if (n.Kind == ast.KindIdentifier || n.Kind == ast.KindPropertyAccessExpression) && m.rootParameter(n, fn) {
+				found = true
+			}
+			return found || n.ForEachChild(walk)
+		}
+		walk(argument)
+		return found
+	}
+	found := false
+	var walk func(*ast.Node) bool
+	walk = func(n *ast.Node) bool {
+		if outside(n) {
+			return false
+		}
+		built := n.Kind == ast.KindNewExpression
+		if n.Kind == ast.KindCallExpression {
+			callee := Unwrap(n.Expression())
+			for callee.Kind == ast.KindPropertyAccessExpression {
+				callee = Unwrap(callee.Expression())
+			}
+			built = callee.Kind != ast.KindThisKeyword && callee.Kind != ast.KindSuperKeyword
+		}
+		if built {
+			t := tc.GetTypeAtLocation(n)
+			if awaited := checker.Checker_getAwaitedType(tc, t); awaited != nil {
+				t = awaited
+			}
+			if owner := m.TypeOwner(t); owner != nil && !given[owner] && !m.Collaborator(owner) && slices.ContainsFunc(n.Arguments(), reads) {
+				found = true
+			}
+		}
+		return found || n.ForEachChild(walk)
+	}
+	fn.Body().ForEachChild(walk)
+	return found
 }
 
 // forwards reports whether everything fn reads from its parameters only reaches its injected field's calls: each read

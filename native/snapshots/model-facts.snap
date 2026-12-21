@@ -2974,3 +2974,26 @@ Message: homeless free Shared, move Lock, unpacked no
      |                 ~~~~~~
   30 |   const ownerOf = (lock: Lock) => lock.owner;
 ---
+
+[TestModelFacts/invalid-85 - 1]
+Diagnostic 1: step (11:17 - 11:26)
+Message: step onReturned, 1 calls, inline into on
+  10 |   private async onShipped({ id, lines }: Shipped) { await Promise.all(lines.map((line) => this.bus.execute(BillCommand.forLine(id, line)))); }
+  11 |   private async onReturned(event: Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
+     |                 ~~~~~~~~~~
+  12 |   private async archive(event: Shipped | Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
+
+Diagnostic 2: step (13:17 - 13:23)
+Message: step forward, 2 calls, collaborator Bus through bus
+  12 |   private async archive(event: Shipped | Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
+  13 |   private async forward(event: Shipped | Returned) { await this.bus.execute(event); }
+     |                 ~~~~~~~
+  14 |   private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
+
+Diagnostic 3: step (14:17 - 14:21)
+Message: step again, 2 calls, collaborator Bus through bus
+  13 |   private async forward(event: Shipped | Returned) { await this.bus.execute(event); }
+  14 |   private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
+     |                 ~~~~~
+  15 | }
+---

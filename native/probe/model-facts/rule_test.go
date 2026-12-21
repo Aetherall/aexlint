@@ -2131,6 +2131,21 @@ export function Shared(name: string) {
   class Shared { readonly name = name; owner(lock: Lock) { return ownerOf(lock); } }
   return [ownerOf(new Lock(name, 0)), Shared];
 }`, Options: only("homeless"), Errors: facts("homeless", 5)},
+			{Code: `export class Shipped { constructor(readonly id: string, readonly lines: string[]) {} }
+export class Returned { constructor(readonly id: string) {} }
+export class BillCommand { constructor(readonly id: string) {} static forLine(id: string, line: string) { return new BillCommand(id + line); } }
+export class ArchiveCommand { constructor(readonly props: { id: string }) {} }
+export interface Bus { execute(command: object): Promise<void> }
+export class Shipping {
+  constructor(private readonly bus: Bus) {}
+  on(event: Shipped | Returned) { return event instanceof Shipped ? this.onShipped(event) : [this.onReturned(event), this.archive(event), this.forward(event), this.again(event)]; }
+  more(event: Shipped) { return [this.onShipped(event), this.archive(event), this.forward(event), this.again(event)]; }
+  private async onShipped({ id, lines }: Shipped) { await Promise.all(lines.map((line) => this.bus.execute(BillCommand.forLine(id, line)))); }
+  private async onReturned(event: Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
+  private async archive(event: Shipped | Returned) { await this.bus.execute(new ArchiveCommand({ id: event.id })); }
+  private async forward(event: Shipped | Returned) { await this.bus.execute(event); }
+  private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
+}`, Options: only("step"), Errors: facts("step", 3)},
 		},
 	)
 }
