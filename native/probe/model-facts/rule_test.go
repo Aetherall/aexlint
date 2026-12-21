@@ -2151,6 +2151,31 @@ export class Shipping {
   private async forward(event: Shipped | Returned) { await this.bus.execute(event); }
   private async again(event: Shipped | Returned) { await this.bus.execute(new Returned(event.id)); }
 }`, Options: only("step"), Errors: facts("step", 3)},
+			{Code: `export interface Settings { readonly url: string; readonly mode: "live" | "fake"; readonly retries: number }
+export interface Transport { send(body: string): Promise<void> }
+export interface Clock { now(): number }
+export class HttpTransport implements Transport { constructor(private readonly clock: Clock) {} async send(body: string) { this.clock.now(); } }
+export class FakeTransport implements Transport { async send(body: string) {} }
+export interface Booted { transport: Transport; clock: Clock }
+export interface Labelled { transport: Transport; label: string }
+export class Receipt { constructor(readonly url: string, readonly retries: number) {} }
+export function transportFor(settings: Settings, clock: Clock): Transport {
+  return settings.mode === "live" ? new HttpTransport(clock) : new FakeTransport();
+}
+export async function bootTransport(settings: Settings, clock: Clock) {
+  const fake = () => ({ transport: new FakeTransport(), clock });
+  if (settings.mode === "fake") return fake();
+  const transport = new HttpTransport(clock);
+  return { transport, clock, retry: () => settings.retries };
+}
+export function booted(settings: Settings, clock: Clock): Booted {
+  return { transport: transportFor(settings, clock), clock };
+}
+export function labelled(settings: Settings, clock: Clock): Labelled {
+  return { transport: transportFor(settings, clock), label: settings.url };
+}
+export function receiptOf(settings: Settings) { return new Receipt(settings.url, settings.retries); }
+export function retryOf(settings: Settings) { return () => settings.retries; }`, Options: only("homeless"), Errors: facts("homeless", 3)},
 		},
 	)
 }

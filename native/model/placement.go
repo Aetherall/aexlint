@@ -716,13 +716,66 @@ func (m *Analyzer) collaboratorParameter(parameter *ast.Node) bool {
 	return true
 }
 
+// composes reports whether fn builds services rather than a value: its result, awaited, is a service (see service) or
+// a record of them, an object whose every property holds a service or a function, at least one a service, and with a
+// union, each of its members is. Such a function is a composition root, wiring collaborators together: no type it reads
+// or builds is a home for that.
+func (m *Analyzer) composes(fn *ast.Node) bool {
+	tc := m.ctx.TypeChecker
+	signature := tc.GetSignatureFromDeclaration(fn)
+	if signature == nil {
+		return false
+	}
+	t := tc.GetReturnTypeOfSignature(signature)
+	if awaited := checker.Checker_getAwaitedType(tc, t); awaited != nil {
+		t = awaited
+	}
+	t = tc.GetNonNullableType(t)
+	members := []*checker.Type{t}
+	if t.Flags()&checker.TypeFlagsUnion != 0 {
+		members = t.Types()
+	}
+	for _, member := range members {
+		if m.service(member) {
+			continue
+		}
+		if member.Flags()&checker.TypeFlagsObject == 0 || m.libraryType(member) {
+			return false
+		}
+		services := 0
+		for _, property := range tc.GetPropertiesOfType(member) {
+			value := tc.GetNonNullableType(tc.GetTypeOfSymbol(property))
+			switch {
+			case m.service(value):
+				services++
+			case m.typeKind(value) != callbackParameter:
+				return false
+			}
+		}
+		if services == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// service reports whether a value of type t offers behaviour rather than data: a project collaborator, or an object
+// offering methods whose type is declared outside the project and the default library.
+func (m *Analyzer) service(t *checker.Type) bool {
+	if owner := m.TypeOwner(t); owner != nil {
+		return m.Collaborator(owner)
+	}
+	return m.typeKind(t) == behaviourParameter && !ProjectSymbol(m.ctx.TypeChecker.GetNonNullableType(t).Symbol())
+}
+
 // HomelessOf reads fn as a homeless function: a free function, a member of a static-only class or an object of
 // functions, or a private method using no instance state, that reads or builds project types. Its home is, in order:
 // the type whose primitive fields the callers unpacking a value into it pass (see unpacked); for one parameter used as
 // plain data turned into another project type, a factory on the built type; the type
 // whose instance members it reads most; the class of a command it constructs for a collaborator whose result it uses;
 // the collaborator it calls most; and the type it builds. Wiring, whose parameters all offer methods and which returns
-// no project value, and functions reading, building and unpacking nothing, are not homeless.
+// no project value, composition roots (see composes), and functions reading, building and unpacking nothing, are not
+// homeless.
 func (m *Analyzer) HomelessOf(fn *ast.Node) (Homeless, bool) {
 	grouping := m.grouping(fn)
 	if grouping == "" {
@@ -739,7 +792,7 @@ func (m *Analyzer) HomelessOf(fn *ast.Node) (Homeless, bool) {
 		}
 		wiring = wiring && kind == behaviourParameter && m.collaboratorParameter(parameter)
 	}
-	if wiring && built == nil {
+	if wiring && built == nil || m.composes(fn) {
 		return Homeless{}, false
 	}
 	r := m.typeReads(fn)

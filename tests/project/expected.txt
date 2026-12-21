@@ -2023,6 +2023,11 @@ no-homeless-function/class-factory/factory.ts:34:17 aexlint(no-homeless-function
   `laneCount` reads a `Ticket` but lives in its module: move to `Ticket`.
   help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
 
+no-homeless-function/composition-root/boot.ts:50:17 aexlint(no-homeless-function)
+  ~ endpointOf
+  `endpointOf` builds a `Endpoint` but lives in its module: factory on `Endpoint`.
+  help: This knowledge belongs to `Endpoint`, but readers of `Endpoint` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Endpoint`, where it can use the type's own members.
+
 no-homeless-function/dependency-open/reader.ts:3:17 aexlint(no-homeless-function)
   ~ wound
   `wound` reads a `Spool` but lives in its module: move to `Spool`.

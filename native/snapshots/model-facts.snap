@@ -3019,3 +3019,25 @@ Message: step again, 2 calls, collaborator Bus through bus
      |                 ~~~~~
   15 | }
 ---
+
+[TestModelFacts/invalid-87 - 1]
+Diagnostic 1: homeless (21:17 - 21:24)
+Message: homeless free labelled, move Settings, unpacked no
+  20 | }
+  21 | export function labelled(settings: Settings, clock: Clock): Labelled {
+     |                 ~~~~~~~~
+  22 |   return { transport: transportFor(settings, clock), label: settings.url };
+
+Diagnostic 2: homeless (24:17 - 24:25)
+Message: homeless free receiptOf, factory Receipt, unpacked no
+  23 | }
+  24 | export function receiptOf(settings: Settings) { return new Receipt(settings.url, settings.retries); }
+     |                 ~~~~~~~~~
+  25 | export function retryOf(settings: Settings) { return () => settings.retries; }
+
+Diagnostic 3: homeless (25:17 - 25:23)
+Message: homeless free retryOf, move Settings, unpacked no
+  24 | export function receiptOf(settings: Settings) { return new Receipt(settings.url, settings.retries); }
+  25 | export function retryOf(settings: Settings) { return () => settings.retries; }
+     |                 ~~~~~~~
+---
