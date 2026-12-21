@@ -6,8 +6,15 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { formatBaseline, parseBaseline, projectPath, type BaselineEntry } from "./baseline.ts";
+import { rules as syntaxRules, typedRuleNames } from "./rules.ts";
 
 const ignoreFile = ".aexlintignore";
+const configFile = ".aexlintrc.json";
+const levels = new Map([
+  ["error", "error"],
+  ["info", "warn"],
+  ["off", "off"],
+]);
 
 interface Reported {
   filename: string;
@@ -32,6 +39,9 @@ Check the current directory when no paths are supplied.
 
 Uses standalone defaults, not project Oxlint configurations.
 Reads ignore globs from .aexlintignore in the current directory.
+Reads rule levels from .aexlintrc.json in the current directory:
+  { "rules": { "<rule>": "error" | "info" | "off" } }
+Info findings are reported without failing the command.
 Baseline paths are relative to the current directory.
 Use -- before paths beginning with a dash.
 `;
@@ -40,6 +50,54 @@ function readIgnorePatterns(): string[] {
   if (!existsSync(ignoreFile)) return [];
   const lines = readFileSync(ignoreFile, "utf8").split(/\r?\n/);
   return lines.map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
+}
+
+function configError(problem: string): Error {
+  return new Error(`${configFile}: ${problem}`);
+}
+
+function parseConfig(): unknown {
+  try {
+    return JSON.parse(readFileSync(configFile, "utf8"));
+  } catch (error) {
+    throw configError(error instanceof Error ? error.message : String(error));
+  }
+}
+
+function readRuleLevels(): Map<string, string> {
+  if (!existsSync(configFile)) return new Map();
+  const config = parseConfig();
+  const known = new Set([...Object.keys(syntaxRules), ...typedRuleNames]);
+  if (typeof config !== "object" || config === null || Array.isArray(config)) {
+    throw configError('expected an object such as { "rules": { "no-else-if": "info" } }');
+  }
+  const { rules = {}, ...rest } = config as { rules?: unknown };
+  const unexpected = Object.keys(rest);
+  if (unexpected.length) throw configError(`unknown key "${unexpected[0]}"; expected "rules"`);
+  if (typeof rules !== "object" || rules === null || Array.isArray(rules)) {
+    throw configError('"rules" must map rule names to "error", "info" or "off"');
+  }
+  const configured = new Map<string, string>();
+  for (const [name, level] of Object.entries(rules)) {
+    if (!known.has(name)) throw configError(`unknown rule "${name}"`);
+    const severity = levels.get(level);
+    if (!severity) {
+      throw configError(
+        `rule "${name}" has level ${JSON.stringify(level)}; expected "error", "info" or "off"`,
+      );
+    }
+    configured.set(`aexlint/${name}`, severity);
+  }
+  return configured;
+}
+
+function applyRuleLevels(rules: Record<string, unknown>, configured: Map<string, string>): void {
+  for (const [rule, severity] of configured) {
+    const setting = rules[rule];
+    if (setting === undefined) continue;
+    if (severity === "off") delete rules[rule];
+    else rules[rule] = Array.isArray(setting) ? [severity, ...setting.slice(1)] : severity;
+  }
 }
 
 function cacheDirectory(): string {
@@ -127,6 +185,7 @@ function check(): number {
   }
   if (baseline) parseBaseline(readFileSync(baseline, "utf8"));
   if (record) keptEntries(record, paths);
+  const configured = readRuleLevels();
 
   const rules: Record<string, unknown> = {
     "aexlint/max-expression-depth": ["error", { max: 3 }],
@@ -171,6 +230,7 @@ function check(): number {
       "aexlint/no-private-step": "error",
     });
   }
+  applyRuleLevels(rules, configured);
   const directory = mkdtempSync(join(tmpdir(), "aexlint-cli-"));
   try {
     const config = join(directory, ".oxlintrc.json");

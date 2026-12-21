@@ -1,6 +1,6 @@
 # CLI baselines
 
-The CLI reports only findings missing from a baseline (`--write-baseline` to record, `--baseline` to check). A finding is its file, rule and message, without help text, counted per file. The plugin records and filters findings as rules report them, before Oxlint applies disable comments, so both runs count the same findings.
+The CLI reports only findings missing from a baseline (`--write-baseline` to record, `--baseline` to check). A finding is its file, rule and message, without help text, counted per file. Its level is not part of it: a rule set to info in `.aexlintrc.json` is recorded and filtered like an error, so moving a rule between levels keeps the baseline valid, and a rule turned off neither reports nor records. The plugin records and filters findings as rules report them, before Oxlint applies disable comments, so both runs count the same findings.
 
 A baseline can be committed, so a project adopts the rules gradually, or recorded on the base revision for every check. A committed baseline holds stale entries until they are recorded again; the base-revision recipe never does, but runs twice per check.
 

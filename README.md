@@ -30,7 +30,15 @@ The limits are starting points, not validated thresholds. For other limits or a 
 
 The CLI runs its own pinned Oxlint and its bundled type-aware backend. It does not use the project's Oxlint, `--type-aware` or `oxlint-tsgolint`, so a project can keep linting with another Oxlint version; the optional `oxlint-tsgolint` peer that package managers list is not needed.
 
-The CLI ignores Oxlint configurations and enables no built-in checks. Oxlint's file exclusions, ignore files and disable comments apply. Add exclusions with repeatable `--ignore-pattern <glob>` or in `.aexlintignore` (one glob per line, `#` comments). `--format`/`-f` accepts Oxlint output formats. Findings fail the command. Use `--` before paths starting with a dash.
+The CLI ignores Oxlint configurations and enables no built-in checks. Oxlint's file exclusions, ignore files and disable comments apply. Add exclusions with repeatable `--ignore-pattern <glob>` or in `.aexlintignore` (one glob per line, `#` comments). `--format`/`-f` accepts Oxlint output formats. Use `--` before paths starting with a dash.
+
+Every rule is an error by default, and any error finding fails the command (exit 1). To change a rule's level, add `.aexlintrc.json` to the current directory, beside `.aexlintignore`:
+
+```json
+{ "rules": { "no-else-if": "info", "max-call-assembly": "off" } }
+```
+
+Rule names omit the `aexlint/` prefix. `"error"` is the default; `"info"` reports findings without failing the command (exit 0 when only info findings remain); `"off"` does not run the rule. Oxlint shows info findings as warnings: the default format marks them `⚠` (`!` when output is not a terminal) and counts them in `Found 1 warning and 0 errors.`, `unix` ends their lines with `[Warning/aexlint(<rule>)]`, and `json` gives them `"severity": "warning"`. Type-aware rules listed in the file still run only with `--typed`. Unknown rules or levels and malformed JSON fail with exit 2. Limits are not configurable here.
 
 ### Adopting gradually with a committed baseline
 
@@ -46,7 +54,7 @@ CI then runs `aexlint check --typed --baseline .aexlint-baseline` and reports on
 aexlint check --typed --write-baseline .aexlint-baseline src/billing
 ```
 
-With paths, `--write-baseline` replaces only the entries of files under them and keeps the rest, so the change shows exactly what was accepted, a branch behind its target cannot drop entries for other files, and two branches conflict only where they touch the same files. Without paths it replaces the whole file. Entries stay until their path is recorded again, so a fixed finding can come back in that file unreported. Upgrading aexlint or changing ignore patterns changes which findings exist: record the whole file again in the same change.
+With paths, `--write-baseline` replaces only the entries of files under them and keeps the rest, so the change shows exactly what was accepted, a branch behind its target cannot drop entries for other files, and two branches conflict only where they touch the same files. Without paths it replaces the whole file. Entries stay until their path is recorded again, so a fixed finding can come back in that file unreported. Upgrading aexlint or changing ignore patterns changes which findings exist: record the whole file again in the same change. A rule's level does not: info findings are recorded and skipped like errors, so the baseline stays valid when a rule moves between error and info, and CI shows only new info findings. An `"off"` rule does not run, so recording again after turning it off drops its entries.
 
 Checking only the changed files is faster but misses findings a change causes in files it does not touch, such as callers of a changed type or files joining an over-limit spread.
 

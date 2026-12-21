@@ -72,15 +72,19 @@ function consumer(t: TestContext, shared?: string) {
     );
     return result.stdout + result.stderr;
   };
-  const check = (args: string[] = [], expectedStatus = 0): Diagnostic[] => {
+  const report = (args: string[] = [], expectedStatus = 0): Diagnostic[] => {
     const output = run(["check", "--format", "json", ...args], expectedStatus);
     const parsed = JSON.parse(output) as { diagnostics: Diagnostic[] };
     assert.ok(Array.isArray(parsed.diagnostics));
-    for (const diagnostic of parsed.diagnostics) {
+    return parsed.diagnostics;
+  };
+  const check = (args: string[] = [], expectedStatus = 0): Diagnostic[] => {
+    const diagnostics = report(args, expectedStatus);
+    for (const diagnostic of diagnostics) {
       assert.equal(diagnostic.severity, "error");
       assert.match(diagnostic.code, /^aexlint(?:-typed)?\(/);
     }
-    return parsed.diagnostics;
+    return diagnostics;
   };
   const record = (args: string[] = []) => {
     assert.match(run(["check", "--write-baseline", baseline, ...args]), /aexlint: recorded \d+/);
@@ -88,7 +92,7 @@ function consumer(t: TestContext, shared?: string) {
       .split("\n")
       .filter((line) => line && !line.startsWith("#"));
   };
-  return { write, run, check, record, baseline, cache };
+  return { write, run, report, check, record, baseline, cache };
 }
 
 function codes(diagnostics: Diagnostic[]): string[] {
@@ -567,4 +571,69 @@ test("CLI supports help/version, rejects invalid arguments, and honors --", (t) 
   }
   write("--typed.ts", depthViolation);
   assert.deepEqual(codes(check(["--", "--typed.ts"], 1)), ["aexlint(max-expression-depth)"]);
+});
+
+function severities(diagnostics: Diagnostic[]): string[][] {
+  return diagnostics.map(({ code, severity }) => [code, severity]).toSorted();
+}
+
+test("CLI reports info rules from .aexlintrc.json without failing and silences off rules", (t) => {
+  const { write, run, report, check } = consumer(t);
+  write(
+    ".aexlintrc.json",
+    JSON.stringify({
+      rules: {
+        "max-expression-depth": "info",
+        "no-else-if": "off",
+        "no-fact-outside-owner": "info",
+      },
+    }),
+  );
+  write("depth.ts", depthViolation);
+  write("else.ts", "if (a) work(); else if (b) other();\n");
+  assert.deepEqual(severities(report()), [["aexlint(max-expression-depth)", "warning"]]);
+  assert.match(run(["check"]), /depth\.ts[\s\S]*Found 1 warning and 0 errors/);
+  assert.match(
+    run(["check", "--format", "unix"]),
+    /depth\.ts:1:\d+: .*\[Warning\/aexlint\(max-expression-depth\)\]/,
+  );
+  write("complexity.ts", "result(a(), b(), c(), d());\n");
+  assert.deepEqual(severities(report([], 1)), [
+    ["aexlint(max-expression-complexity)", "error"],
+    ["aexlint(max-expression-depth)", "warning"],
+  ]);
+  assert.deepEqual(codes(check(["complexity.ts"], 1)), ["aexlint(max-expression-complexity)"]);
+});
+
+test("CLI baselines record and skip info findings like errors", (t) => {
+  const { write, report, record, baseline } = consumer(t);
+  write("legacy.ts", depthViolation);
+  assert.equal(record().length, 1);
+  write(".aexlintrc.json", JSON.stringify({ rules: { "max-expression-depth": "info" } }));
+  assert.deepEqual(report(["--baseline", baseline]), []);
+  write("fresh.ts", depthViolation);
+  assert.deepEqual(severities(report(["--baseline", baseline])), [
+    ["aexlint(max-expression-depth)", "warning"],
+  ]);
+  assert.deepEqual(recordedFiles(record()), ['"fresh.ts"', '"legacy.ts"']);
+  write(".aexlintrc.json", JSON.stringify({ rules: { "max-expression-depth": "off" } }));
+  assert.deepEqual(record(), []);
+});
+
+test("CLI rejects malformed .aexlintrc.json, unknown rules and unknown levels", (t) => {
+  const { write, run } = consumer(t);
+  write("depth.ts", depthViolation);
+  for (const [config, problem] of [
+    ["{ rules: ", /\.aexlintrc\.json: .*JSON/],
+    ["[]", /\.aexlintrc\.json: expected an object/],
+    ['{ "limits": {} }', /unknown key "limits"/],
+    ['{ "rules": ["no-else-if"] }', /"rules" must map rule names/],
+    ['{ "rules": { "aexlint/no-else-if": "off" } }', /unknown rule "aexlint\/no-else-if"/],
+    ['{ "rules": { "no-such-rule": "off" } }', /unknown rule "no-such-rule"/],
+    ['{ "rules": { "no-else-if": "warn" } }', /rule "no-else-if" has level "warn"/],
+    ['{ "rules": { "no-else-if": "toString" } }', /rule "no-else-if" has level "toString"/],
+  ] as const) {
+    write(".aexlintrc.json", config);
+    assert.match(run(["check"], 2), problem);
+  }
 });
