@@ -202,11 +202,23 @@ func (m *Analyzer) grouping(fn *ast.Node) Grouping {
 	return ""
 }
 
+// nestedMember reports whether a node is a member of a class: met in a function's body, it belongs to a class declared
+// there, which has its own this and is itself the home of what its members read, so it is not the function's work. The
+// class's name, decorators and heritage expressions are evaluated by the function and stay its work, as do arrow
+// functions, nested function declarations and expressions, and the methods of object literals: none of them is a
+// home, since an object literal has no named type to hold knowledge and an object of functions groups code by name.
+func nestedMember(n *ast.Node) bool {
+	return n.Parent != nil && ast.IsClassLike(n.Parent) && ast.IsClassElement(n)
+}
+
 // usesThis reports whether a function uses this or super of its own, in its body or the arrow functions it declares.
 func usesThis(fn *ast.Node) bool {
 	found := false
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
+		if nestedMember(n) {
+			return false
+		}
 		if (n.Kind == ast.KindThisKeyword || n.Kind == ast.KindSuperKeyword) && ast.GetThisContainer(n, false, false) == fn {
 			found = true
 		}
@@ -405,7 +417,7 @@ func (m *Analyzer) typeReads(fn *ast.Node) bodyReads {
 	}
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
-		if ast.IsTypeNode(n) {
+		if ast.IsTypeNode(n) || nestedMember(n) {
 			return false
 		}
 		switch n.Kind {
@@ -575,6 +587,9 @@ func (m *Analyzer) callsMethodOf(parameter *ast.Node, fn *ast.Node) bool {
 	found := false
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
+		if nestedMember(n) {
+			return false
+		}
 		if n.Kind == ast.KindCallExpression {
 			if callee := Unwrap(n.Expression()); callee.Kind == ast.KindPropertyAccessExpression {
 				if receiver := Unwrap(callee.Expression()); receiver.Kind == ast.KindIdentifier && tc.GetSymbolAtLocation(receiver) == symbol {
@@ -1031,6 +1046,9 @@ func (m *Analyzer) forwards(fn *ast.Node, field *ast.Node) bool {
 	ok := true
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
+		if nestedMember(n) {
+			return false
+		}
 		switch {
 		case n.Kind == ast.KindPropertyAccessExpression && Unwrap(n.Expression()).Kind == ast.KindIdentifier && parameter(tc.GetSymbolAtLocation(Unwrap(n.Expression()))):
 			read := n
@@ -1061,6 +1079,9 @@ func (m *Analyzer) onlyField(fn *ast.Node) *ast.Node {
 	ok := true
 	var walk func(*ast.Node) bool
 	walk = func(n *ast.Node) bool {
+		if nestedMember(n) {
+			return false
+		}
 		if (n.Kind == ast.KindThisKeyword || n.Kind == ast.KindSuperKeyword) && ast.GetThisContainer(n, false, false) == fn {
 			access := n.Parent
 			symbol := (*ast.Symbol)(nil)

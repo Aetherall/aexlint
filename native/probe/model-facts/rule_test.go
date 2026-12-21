@@ -2098,6 +2098,27 @@ export class Handler {
   private dueOf(request: Request) { return request.due ?? this.watch.now(); }
   private async named(request: Request) { return this.templates.load(request.template ?? request.schema); }
 }`, Options: only("step"), Errors: facts("step", 3)},
+			{Code: `export class Lock { constructor(readonly owner: string, readonly until: number) {} }
+export interface Clock { now(): number }
+export class Base { constructor(readonly name: string) {} }
+export function MakeLockStore(collection: string) {
+  abstract class LockStore {
+    readonly collection = collection;
+    held(lock: Lock, clock: Clock) { return lock.until > clock.now(); }
+    owner(lock: Lock) { return lock.owner; }
+  }
+  return LockStore;
+}
+export function Named<T extends new (...args: any[]) => object>(Of: T, base: Base) {
+  return class extends Of { label(lock: Lock) { return base.name + lock.owner; } };
+}
+export function MixedLocks(base: Base) {
+  class Mixed extends Named(Base, base) { owner(lock: Lock) { return lock.owner; } }
+  return [base.name, Mixed];
+}
+export function owners(locks: Lock[]) { return locks.map((lock) => lock.owner); }
+export function untils(locks: Lock[]) { return locks.map(function until(lock) { return lock.until; }); }
+export function lockView(lock: Lock) { return { owner() { return lock.owner; } }; }`, Options: only("homeless"), Errors: facts("homeless", 4)},
 		},
 	)
 }

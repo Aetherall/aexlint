@@ -2018,6 +2018,11 @@ no-forgeable-validated-result/reported/type-and-content-test.ts:1:17 aexlint(no-
   `ranged` rejects some inputs, then returns `{ value: number; }`, which other code can produce without that check.
   help: Code that receives a value of type `{ value: number; }` cannot tell whether it passed `ranged`, and each other place that builds or changes such a value must repeat the check or skip it. Rejection: throw at line 2.
 
+no-homeless-function/class-factory/factory.ts:34:17 aexlint(no-homeless-function)
+  ~ laneCount
+  `laneCount` reads a `Ticket` but lives in its module: move to `Ticket`.
+  help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
+
 no-homeless-function/dependency-open/reader.ts:3:17 aexlint(no-homeless-function)
   ~ wound
   `wound` reads a `Spool` but lives in its module: move to `Spool`.
