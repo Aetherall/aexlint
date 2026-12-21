@@ -167,6 +167,8 @@ function check(): number {
       "aexlint/no-deferred-entry": "error",
       "aexlint/no-inline-scan": "error",
       "aexlint/no-derivation-outside-owner": ["error", { max: 2 }],
+      "aexlint/no-homeless-function": "error",
+      "aexlint/no-private-step": "error",
     });
   }
   const directory = mkdtempSync(join(tmpdir(), "aexlint-cli-"));

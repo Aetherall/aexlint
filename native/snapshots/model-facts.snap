@@ -2682,3 +2682,120 @@ Message: derivation by slugOf of Parcel.label, 2 readers in 1 files
      |                                                          ~~~~~~~~~~~~~~~~~~~~
    7 | export function empty(parcel: Parcel): boolean { return blank(parcel.label); }
 ---
+
+[TestModelFacts/invalid-74 - 1]
+Diagnostic 1: homeless (8:17 - 8:23)
+Message: homeless free orderOf, move Order, unpacked no
+   7 | export class Site { constructor(readonly site: string, readonly zone: string) {} path() { return sitePath(this.site, this.zone); } }
+   8 | export function orderOf(order: Order): string { return order.id + order.lane; }
+     |                 ~~~~~~~
+   9 | export const toReceipt = (sheet: Sheet): Receipt => new Receipt(sheet.state);
+
+Diagnostic 2: homeless (9:14 - 9:22)
+Message: homeless free toReceipt, factory Receipt, unpacked no
+   8 | export function orderOf(order: Order): string { return order.id + order.lane; }
+   9 | export const toReceipt = (sheet: Sheet): Receipt => new Receipt(sheet.state);
+     |              ~~~~~~~~~
+  10 | export async function loaded(ledger: Ledger, id: string) { return ledger.load(id); }
+
+Diagnostic 3: homeless (10:23 - 10:28)
+Message: homeless free loaded, collaborator Ledger, unpacked no
+   9 | export const toReceipt = (sheet: Sheet): Receipt => new Receipt(sheet.state);
+  10 | export async function loaded(ledger: Ledger, id: string) { return ledger.load(id); }
+     |                       ~~~~~~
+  11 | export async function edited(courier: Courier, id: string) { const result = await courier.execute(new Errand(id)); return result; }
+
+Diagnostic 4: homeless (11:23 - 11:28)
+Message: homeless free edited, command Errand, unpacked no
+  10 | export async function loaded(ledger: Ledger, id: string) { return ledger.load(id); }
+  11 | export async function edited(courier: Courier, id: string) { const result = await courier.execute(new Errand(id)); return result; }
+     |                       ~~~~~~
+  12 | export function made(value: string): Receipt { return new Receipt(value); }
+
+Diagnostic 5: homeless (12:17 - 12:20)
+Message: homeless free made, factory Receipt, unpacked no
+  11 | export async function edited(courier: Courier, id: string) { const result = await courier.execute(new Errand(id)); return result; }
+  12 | export function made(value: string): Receipt { return new Receipt(value); }
+     |                 ~~~~
+  13 | export function sitePath(site: string, zone: string): string { return site + "/" + zone; }
+
+Diagnostic 6: homeless (13:17 - 13:24)
+Message: homeless free sitePath, move Site, unpacked yes
+  12 | export function made(value: string): Receipt { return new Receipt(value); }
+  13 | export function sitePath(site: string, zone: string): string { return site + "/" + zone; }
+     |                 ~~~~~~~~
+  14 | export function escaped(text: string): string { return text.trim(); }
+
+Diagnostic 7: homeless (16:29 - 16:30)
+Message: homeless grouped of, move Order, unpacked no
+  15 | export function boot(ledger: Ledger, courier: Courier): void { void ledger; void courier; }
+  16 | export class Codes { static of(order: Order): string { return order.lane; } }
+     |                             ~~
+  17 | export const Lanes = { next: ({ id }: Order) => id };
+
+Diagnostic 8: homeless (17:24 - 17:27)
+Message: homeless grouped next, move Order, unpacked no
+  16 | export class Codes { static of(order: Order): string { return order.lane; } }
+  17 | export const Lanes = { next: ({ id }: Order) => id };
+     |                        ~~~~
+  18 | export class Printer {
+
+Diagnostic 9: homeless (20:11 - 20:15)
+Message: homeless private label, move Order, unpacked no
+  19 |   render(order: Order) { return this.label(order); }
+  20 |   private label(order: Order) { return order.id; }
+     |           ~~~~~
+  21 | }
+---
+
+[TestModelFacts/invalid-75 - 1]
+Diagnostic 1: step (10:17 - 10:25)
+Message: step loadShelf, 2 calls, collaborator ShelfStore through shelves
+   9 |   async other(id: string) { const shelf = await this.loadShelf(id); return this.track(shelf) + this.track(shelf); }
+  10 |   private async loadShelf(id: string) { const shelf = await this.shelves.load(id); if (!shelf) throw new Error(id); return shelf; }
+     |                 ~~~~~~~~~
+  11 |   private dueAt(loan: Loan) { return loan.due ?? this.watch.now(); }
+
+Diagnostic 2: step (11:11 - 11:15)
+Message: step dueAt, 2 calls, move Loan through watch
+  10 |   private async loadShelf(id: string) { const shelf = await this.shelves.load(id); if (!shelf) throw new Error(id); return shelf; }
+  11 |   private dueAt(loan: Loan) { return loan.due ?? this.watch.now(); }
+     |           ~~~~~
+  12 |   stamp(a: Loan, b: Loan) { return [this.dueAt(a), this.dueAt(b)]; }
+
+Diagnostic 3: step (14:11 - 14:14)
+Message: step once, 1 calls, inline into count
+  13 |   private track(shelf: Shelf) { this.cache.set(shelf.id, shelf); return shelf.id; }
+  14 |   private once() { return this.cache.size; }
+     |           ~~~~
+  15 |   count() { return this.once(); }
+---
+
+[TestModelFacts/invalid-76 - 1]
+Diagnostic 1: homeless (4:17 - 4:24)
+Message: homeless free serialOf, move Pass, unpacked no
+   3 | export type Pass = Badge | Ticket;
+   4 | export function serialOf(pass: Pass): string { return pass.serial; }
+     |                 ~~~~~~~~
+   5 | export function first<T extends Ticket>(tickets: T[]): string | undefined { return tickets[0]?.serial; }
+
+Diagnostic 2: homeless (5:17 - 5:21)
+Message: homeless free first, move Ticket, unpacked no
+   4 | export function serialOf(pass: Pass): string { return pass.serial; }
+   5 | export function first<T extends Ticket>(tickets: T[]): string | undefined { return tickets[0]?.serial; }
+     |                 ~~~~~
+   6 | const kinds = [Badge] as const;
+
+Diagnostic 3: homeless (9:17 - 9:23)
+Message: homeless free refusal, move Badge, unpacked no
+   8 | export type Refusal = "missing" | "late";
+   9 | export function refusal(badge: AnyBadge | undefined): Refusal | undefined { return badge?.serial ? undefined : "missing"; }
+     |                 ~~~~~~~
+  10 | export class Event { constructor(readonly at: number) {} describe() { return String(this.at); } }
+
+Diagnostic 4: homeless (12:17 - 12:25)
+Message: homeless free fromEvent, factory Delta, unpacked no
+  11 | export class Delta { constructor(readonly at: number, readonly by: number) {} }
+  12 | export function fromEvent(event: Event, by: number): Delta { return new Delta(event.at, by); }
+     |                 ~~~~~~~~~
+---

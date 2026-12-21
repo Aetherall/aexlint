@@ -35,6 +35,7 @@ type Analyzer struct {
 	rebound           map[*ast.Symbol]bool
 	overriddenMembers map[*ast.Node]bool
 	derivedFrom       map[*ast.Node][]*ast.Node
+	collaborators     map[*ast.Symbol]bool
 	sharedFacts       *sharedFacts
 	provisional       map[*ast.Node]bool
 	provisionalSites  map[*ast.Node]bool

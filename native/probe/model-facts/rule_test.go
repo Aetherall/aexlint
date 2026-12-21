@@ -1977,6 +1977,59 @@ export function link(parcel: Parcel): string { return slugOf(parcel.label); }
 export function heading(parcel: Parcel): string { return slugOf(parcel.label); }
 export function empty(parcel: Parcel): boolean { return blank(parcel.label); }
 export function found(parcel: Parcel, shelf: Shelf): string { return shelf.find(parcel.label); }`, Files: map[string]string{"parcel.ts": "export interface Parcel { readonly label: string }\n"}, Options: only("derivation"), Errors: facts("derivation", 2)},
+			{Code: `export interface Order { readonly id: string; readonly lane: string }
+export interface Sheet { readonly state: string }
+export class Receipt { constructor(readonly value: string) {} }
+export interface Ledger { load(id: string): Promise<Receipt | undefined>; save(state: Receipt): Promise<void> }
+export class Errand { constructor(readonly id: string) {} }
+export interface Courier { execute(command: Errand): Promise<Receipt> }
+export class Site { constructor(readonly site: string, readonly zone: string) {} path() { return sitePath(this.site, this.zone); } }
+export function orderOf(order: Order): string { return order.id + order.lane; }
+export const toReceipt = (sheet: Sheet): Receipt => new Receipt(sheet.state);
+export async function loaded(ledger: Ledger, id: string) { return ledger.load(id); }
+export async function edited(courier: Courier, id: string) { const result = await courier.execute(new Errand(id)); return result; }
+export function made(value: string): Receipt { return new Receipt(value); }
+export function sitePath(site: string, zone: string): string { return site + "/" + zone; }
+export function escaped(text: string): string { return text.trim(); }
+export function boot(ledger: Ledger, courier: Courier): void { void ledger; void courier; }
+export class Codes { static of(order: Order): string { return order.lane; } }
+export const Lanes = { next: ({ id }: Order) => id };
+export class Printer {
+  render(order: Order) { return this.label(order); }
+  private label(order: Order) { return order.id; }
+}`, Options: only("homeless"), Errors: facts("homeless", 9)},
+			{Code: `export class Shelf { constructor(readonly id: string) {} }
+export interface ShelfStore { load(id: string): Promise<Shelf | undefined> }
+export interface Watch { now(): Date }
+export class Loan { constructor(readonly due?: Date) {} }
+export class Librarian {
+  private readonly cache = new Map<string, Shelf>();
+  constructor(private readonly shelves: ShelfStore, private readonly watch: Watch) {}
+  async handle(id: string) { return this.loadShelf(id); }
+  async other(id: string) { const shelf = await this.loadShelf(id); return this.track(shelf) + this.track(shelf); }
+  private async loadShelf(id: string) { const shelf = await this.shelves.load(id); if (!shelf) throw new Error(id); return shelf; }
+  private dueAt(loan: Loan) { return loan.due ?? this.watch.now(); }
+  stamp(a: Loan, b: Loan) { return [this.dueAt(a), this.dueAt(b)]; }
+  private track(shelf: Shelf) { this.cache.set(shelf.id, shelf); return shelf.id; }
+  private once() { return this.cache.size; }
+  count() { return this.once(); }
+  private passed() { return this.cache.size; }
+  callback() { return [1].map(() => this.passed).length; }
+  private recurse(n: number): number { return n > 0 && this.cache.size > 0 ? this.recurse(n - 1) : 0; }
+  start() { return this.recurse(2); }
+}`, Options: only("step"), Errors: facts("step", 3)},
+			{Code: `export interface Ticket { readonly serial: string }
+export class Badge { constructor(readonly serial: string) {} matches(other: Badge) { return other.serial === this.serial; } }
+export type Pass = Badge | Ticket;
+export function serialOf(pass: Pass): string { return pass.serial; }
+export function first<T extends Ticket>(tickets: T[]): string | undefined { return tickets[0]?.serial; }
+const kinds = [Badge] as const;
+export type AnyBadge = InstanceType<(typeof kinds)[number]>;
+export type Refusal = "missing" | "late";
+export function refusal(badge: AnyBadge | undefined): Refusal | undefined { return badge?.serial ? undefined : "missing"; }
+export class Event { constructor(readonly at: number) {} describe() { return String(this.at); } }
+export class Delta { constructor(readonly at: number, readonly by: number) {} }
+export function fromEvent(event: Event, by: number): Delta { return new Delta(event.at, by); }`, Options: only("homeless"), Errors: facts("homeless", 4)},
 		},
 	)
 }

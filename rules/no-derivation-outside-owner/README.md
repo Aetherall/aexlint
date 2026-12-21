@@ -1,6 +1,6 @@
 # no-derivation-outside-owner
 
-Reports a value computed from a property of a type, by the same function, in more than `max` functions outside the type's owner. Each reader derives the value itself, and they agree only as long as every copy computes it the same way: nothing ties the copies together, so when the derivation changes, the copies that are missed disagree with the rest. The value belongs to the type, as a member of its owner, of a type holding it, or a function beside it, so readers ask for it instead of computing it.
+Reports a value computed from a property of a type, by the same function, in more than `max` functions outside the type's owner. Each reader derives the value itself, and they agree only as long as every copy computes it the same way: nothing ties the copies together, so when the derivation changes, the copies that are missed disagree with the rest. The value belongs to the type, as a member of its owner or of a type holding it, so readers ask for it instead of computing it.
 
 ```json
 { "rules": { "aexlint/no-derivation-outside-owner": ["warn", { "max": 2 }] } }
@@ -28,7 +28,7 @@ export const heading = (parcel: Parcel) => `# ${slug(parcel.label)}`;
 export const anchor = (parcel: Parcel) => "#" + slug(parcel.label);
 ```
 
-Accepted: the same derivation in two functions, or in any number of members of the owner (`get slug() { return slugOf(this.code); }`).
+Accepted: the same derivation in two functions, or in any number of members of the owner (`get slug() { return slugOf(this.code); }`). For an interface or type alias, which cannot hold code, derivations in its declaring module count as inside its owner; that module is still no home for them, and [no-homeless-function](../no-homeless-function/README.md) reports the functions there that read the type.
 
 Only a dependency's type can make the difference. With `declare function gauge(thread: string): number`, three readers of `gauge(spool.thread)` are reported. With `declare function gauge(thread: string): boolean`, they are not: a boolean is a test, which [no-fact-outside-owner](../no-fact-outside-owner/README.md) weighs instead.
 

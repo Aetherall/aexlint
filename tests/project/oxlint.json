@@ -699,6 +699,22 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "no-homeless-function/**"
+      ],
+      "rules": {
+        "aexlint/no-homeless-function": "error"
+      }
+    },
+    {
+      "files": [
+        "no-private-step/**"
+      ],
+      "rules": {
+        "aexlint/no-private-step": "error"
+      }
     }
   ]
 }

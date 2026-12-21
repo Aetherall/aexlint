@@ -30,7 +30,7 @@ func check(ctx rule.RuleContext, a *model.Analyzer, places model.Places, limit i
 	ctx.ReportNode(n, rule.RuleMessage{
 		Id:          "repeatedDerivation",
 		Description: fmt.Sprintf("`%s` of `%s` goes through `%s` here and in %d other functions outside the type's owner (%s): each reader derives the value itself.", property, owner, callee, len(readers)-1, model.Listed(elsewhere, 3)),
-		Help:        fmt.Sprintf("The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `%s` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.", owner),
+		Help:        fmt.Sprintf("The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `%s` or of a type holding it, so readers ask for the value instead of computing it.", owner),
 	})
 }
 

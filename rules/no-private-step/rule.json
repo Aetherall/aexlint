@@ -1,0 +1,5 @@
+{
+  "name": "aexlint/no-private-step",
+  "description": "Report private methods called once, or only working through one injected collaborator, naming where they belong.",
+  "requiresTypeChecking": true
+}

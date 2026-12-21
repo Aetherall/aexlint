@@ -130,6 +130,8 @@ The plugin enables no rules by default. Type-aware rules need the TypeScript set
 | [no-deferred-entry](rules/no-deferred-entry/README.md)                         | Entries a local collection only holds back for the one loop over it                 |
 | [no-inline-scan](rules/no-inline-scan/README.md)                               | Loops emitting values computed from state carried across passes                     |
 | [no-derivation-outside-owner](rules/no-derivation-outside-owner/README.md)     | Values computed from a property the same way by several readers outside its owner   |
+| [no-homeless-function](rules/no-homeless-function/README.md)                   | Functions reading or building a project type without living on it, with their home  |
+| [no-private-step](rules/no-private-step/README.md)                             | Private methods called once, or only working through one injected collaborator      |
 
 `max-held-context` allows `else if` chains and `no-else-if` reports them; early returns satisfy both.
 

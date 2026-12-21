@@ -14,7 +14,7 @@ import (
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 )
 
-var kinds = []string{"site", "test", "decision", "function", "gate", "guard", "entry", "boundary", "flow", "rejection", "contract", "callers", "result", "owner", "optional", "left", "write", "ending", "merge", "effect", "summary", "origin", "overwritten", "unaddressed", "scan", "buffer", "backing", "filter", "default", "ownkey", "local", "derivation"}
+var kinds = []string{"site", "test", "decision", "function", "gate", "guard", "entry", "boundary", "flow", "rejection", "contract", "callers", "result", "owner", "optional", "left", "write", "ending", "merge", "effect", "summary", "origin", "overwritten", "unaddressed", "scan", "buffer", "backing", "filter", "default", "ownkey", "local", "derivation", "homeless", "step"}
 
 // selected reads the fact kinds to report from {"facts": [...]}, defaulting to all of them.
 func selected(options any) map[string]bool {
@@ -760,6 +760,28 @@ func (p *probe) derivation(n *ast.Node) {
 	p.report("derivation", n, fmt.Sprintf("derivation by %s of %s.%s, %d readers in %d files", model.Text(n.Expression(), 30), d.Owner.Name, d.Property.Name().Text(), len(readers), len(files)))
 }
 
+func (p *probe) placement(n *ast.Node) {
+	if p.kinds["homeless"] {
+		if h, ok := p.a.HomelessOf(n); ok {
+			p.report("homeless", h.Name, fmt.Sprintf("homeless %s %s, %s %s, unpacked %s", h.Grouping, model.Text(h.Name, 30), h.Home.Kind, h.Home.Type.Name, yes(h.Home.Unpacked)))
+		}
+	}
+	if p.kinds["step"] {
+		if s, ok := p.a.PrivateStepOf(n); ok {
+			home := ""
+			if s.Home.Kind == model.InlineHome {
+				home = "inline into constructor"
+				if name := s.Home.Caller.Name(); name != nil {
+					home = "inline into " + model.Text(name, 30)
+				}
+			} else {
+				home = fmt.Sprintf("%s %s through %s", s.Home.Kind, s.Home.Type.Name, model.Text(s.Field.Name(), 30))
+			}
+			p.report("step", n.Name(), fmt.Sprintf("step %s, %d calls, %s", model.Text(n.Name(), 30), len(s.Calls), home))
+		}
+	}
+}
+
 func (p *probe) ownKey(n *ast.Node) {
 	if !p.kinds["ownkey"] {
 		return
@@ -865,6 +887,7 @@ func (p *probe) run() {
 			p.callers(n)
 			p.result(n)
 			p.optional(n)
+			p.placement(n)
 		}
 		n.ForEachChild(walk)
 		return false

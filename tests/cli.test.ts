@@ -194,10 +194,14 @@ test("CLI resolves imported types and enables typed rules with --typed", (t) => 
   assert.deepEqual(check(), []);
   assert.deepEqual(codes(check(["--typed"], 1)), [
     "aexlint(no-fact-outside-owner)",
+    "aexlint(no-homeless-function)",
     "aexlint(prefer-truthy-presence-check)",
   ]);
   write("dependency.ts", "export declare const value: string | undefined;\n");
-  assert.deepEqual(codes(check(["--typed"], 1)), ["aexlint(no-fact-outside-owner)"]);
+  assert.deepEqual(codes(check(["--typed"], 1)), [
+    "aexlint(no-fact-outside-owner)",
+    "aexlint(no-homeless-function)",
+  ]);
 });
 
 test("CLI reports predicate contracts and observes dependency-only changes", (t) => {
@@ -215,12 +219,15 @@ test("CLI reports predicate contracts and observes dependency-only changes", (t)
     'import type { Product } from "./product.js";\nexport const isPhysical = (value: Product | undefined): value is Product => !!value && value.category === "physical";\n',
   );
   assert.deepEqual(check(), []);
-  const diagnostics = check(["--typed"], 1);
-  assert.deepEqual(codes(diagnostics), ["aexlint(no-overbroad-type-predicate)"]);
-  assert.match(diagnostics[0]!.message, /false|reject/i);
-  assert.doesNotMatch(diagnostics[0]!.message, /"restrictions"|"observedHarm"/);
+  const diagnostics = sorted(check(["--typed"], 1));
+  assert.deepEqual(codes(diagnostics), [
+    "aexlint(no-homeless-function)",
+    "aexlint(no-overbroad-type-predicate)",
+  ]);
+  assert.match(diagnostics[1]!.message, /false|reject/i);
+  assert.doesNotMatch(diagnostics[1]!.message, /"restrictions"|"observedHarm"/);
   write("product.ts", 'export interface Product { category: "physical"; id: string }\n');
-  assert.deepEqual(check(["--typed"]), []);
+  assert.deepEqual(codes(check(["--typed"], 1)), ["aexlint(no-homeless-function)"]);
 });
 
 test("CLI keeps syntax findings of unchanged files and recomputes them when a file changes", (t) => {
@@ -268,7 +275,7 @@ test("CLI keeps typed findings of unchanged projects and recomputes them when fi
   assert.deepEqual(check(["--typed"], 1), first);
   write("other.ts", guard("isShipped"));
   const files = check(["--typed"], 1).map(({ filename }) => filename);
-  assert.deepEqual(files.toSorted(), ["guard.ts", "other.ts"]);
+  assert.deepEqual(files.toSorted(), ["guard.ts", "guard.ts", "other.ts", "other.ts"]);
 });
 
 test("CLI reuses findings from another checkout of the same files and keeps those of each", (t) => {
@@ -288,12 +295,16 @@ test("CLI reuses findings from another checkout of the same files and keeps thos
   const found = sorted(first.check(["--typed"], 1));
   assert.deepEqual(codes(found), [
     "aexlint(max-expression-depth)",
+    "aexlint(no-homeless-function)",
     "aexlint(no-overbroad-type-predicate)",
   ]);
   assert.deepEqual(sorted(second.check(["--typed"], 1)), found);
   assert.equal(kept().length, 1);
   second.write("product.ts", 'export interface Product { category: "physical"; id: string }\n');
-  assert.deepEqual(codes(second.check(["--typed"], 1)), ["aexlint(max-expression-depth)"]);
+  assert.deepEqual(codes(second.check(["--typed"], 1)), [
+    "aexlint(max-expression-depth)",
+    "aexlint(no-homeless-function)",
+  ]);
   assert.equal(kept().length, 2);
   assert.deepEqual(sorted(first.check(["--typed"], 1)), found);
   assert.equal(kept().length, 2);
@@ -508,8 +519,9 @@ test("CLI baselines report only the file joining an over-limit spread", (t) => {
   assert.deepEqual(codes(check(flags, 1)), [
     ...Array(5).fill("aexlint(max-interpretation-spread)"),
     ...Array(5).fill("aexlint(max-projection-spread)"),
+    ...Array(5).fill("aexlint(no-homeless-function)"),
   ]);
-  assert.equal(record(flags).length, 10);
+  assert.equal(record(flags).length, 15);
   participant("sixth");
   assert.deepEqual(
     check([...flags, "--baseline", baseline], 1)
@@ -518,6 +530,7 @@ test("CLI baselines report only the file joining an over-limit spread", (t) => {
     [
       ["aexlint(max-interpretation-spread)", "sixth.ts"],
       ["aexlint(max-projection-spread)", "sixth.ts"],
+      ["aexlint(no-homeless-function)", "sixth.ts"],
     ],
   );
 });

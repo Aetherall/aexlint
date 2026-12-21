@@ -1,12 +1,12 @@
 case-place-annotations/project-unchecked/before.ts:73:31 aexlint(no-derivation-outside-owner)
   ~ visibleWidth(entry.annotation.text)
   `text` of `Annotation` goes through `visibleWidth` here and in 2 other functions outside the type's owner (case-place-annotations/project-unchecked/before.ts:98, case-place-annotations/project-unchecked/before.ts:123): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Annotation` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Annotation` or of a type holding it, so readers ask for the value instead of computing it.
 
 case-place-annotations/project-unchecked/before.ts:98:20 aexlint(no-derivation-outside-owner)
   ~ visibleWidth(annotation.text)
   `text` of `Annotation` goes through `visibleWidth` here and in 2 other functions outside the type's owner (case-place-annotations/project-unchecked/before.ts:73, case-place-annotations/project-unchecked/before.ts:123): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Annotation` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Annotation` or of a type holding it, so readers ask for the value instead of computing it.
 
 case-place-annotations/project-unchecked/before.ts:100:7 aexlint(no-inline-scan)
   ~ targets.push(new AnnotationTarget(key, annotation, index, column, end))
@@ -20,7 +20,7 @@ case-place-annotations/project-unchecked/before.ts:104:28 aexlint(no-positional-
 case-place-annotations/project-unchecked/before.ts:123:18 aexlint(no-derivation-outside-owner)
   ~ visibleWidth(annotation.text)
   `text` of `Annotation` goes through `visibleWidth` here and in 2 other functions outside the type's owner (case-place-annotations/project-unchecked/before.ts:73, case-place-annotations/project-unchecked/before.ts:98): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Annotation` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Annotation` or of a type holding it, so readers ask for the value instead of computing it.
 
 case-place-annotations/project-unchecked/before.ts:125:51 aexlint(no-detached-assertion)
   ~ indices[0]!
@@ -1260,62 +1260,62 @@ no-deferred-entry/reported/collect.ts:60:31 aexlint(no-deferred-entry)
 no-derivation-outside-owner/dependency-closed/reader.ts:4:17 aexlint(no-derivation-outside-owner)
   ~ gauge(spool.thread)
   `thread` of `Spool` goes through `gauge` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/dependency-closed/reader.ts:8, no-derivation-outside-owner/dependency-closed/reader.ts:12): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Spool` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Spool` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/dependency-closed/reader.ts:8:17 aexlint(no-derivation-outside-owner)
   ~ gauge(spool.thread)
   `thread` of `Spool` goes through `gauge` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/dependency-closed/reader.ts:4, no-derivation-outside-owner/dependency-closed/reader.ts:12): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Spool` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Spool` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/dependency-closed/reader.ts:12:17 aexlint(no-derivation-outside-owner)
   ~ gauge(spool.thread)
   `thread` of `Spool` goes through `gauge` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/dependency-closed/reader.ts:4, no-derivation-outside-owner/dependency-closed/reader.ts:8): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Spool` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Spool` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:4:22 aexlint(no-derivation-outside-owner)
   ~ slug(parcel.label)
   `label` of `Parcel` goes through `slug` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:8, no-derivation-outside-owner/reported/readers.ts:11): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:8:15 aexlint(no-derivation-outside-owner)
   ~ slug(parcel.label)
   `label` of `Parcel` goes through `slug` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:4, no-derivation-outside-owner/reported/readers.ts:11): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:11:57 aexlint(no-derivation-outside-owner)
   ~ slug(parcel.label)
   `label` of `Parcel` goes through `slug` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:4, no-derivation-outside-owner/reported/readers.ts:8): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:14:22 aexlint(no-derivation-outside-owner)
   ~ Units.grams(parcel.weight)
   `weight` of `Parcel` goes through `Units.grams` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:18, no-derivation-outside-owner/reported/readers.ts:22): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:18:21 aexlint(no-derivation-outside-owner)
   ~ Units.grams(parcel.weight)
   `weight` of `Parcel` goes through `Units.grams` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:14, no-derivation-outside-owner/reported/readers.ts:22): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:22:34 aexlint(no-derivation-outside-owner)
   ~ Units.grams(parcel.weight)
   `weight` of `Parcel` goes through `Units.grams` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:14, no-derivation-outside-owner/reported/readers.ts:18): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Parcel` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:26:10 aexlint(no-derivation-outside-owner)
   ~ slug(box.content)
   `content` of `Box` goes through `slug` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:30, no-derivation-outside-owner/reported/readers.ts:34): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Box` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Box` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:30:10 aexlint(no-derivation-outside-owner)
   ~ slug(box.content)
   `content` of `Box` goes through `slug` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:26, no-derivation-outside-owner/reported/readers.ts:34): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Box` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Box` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-derivation-outside-owner/reported/readers.ts:34:11 aexlint(no-derivation-outside-owner)
   ~ slug(box.content)
   `content` of `Box` goes through `slug` here and in 2 other functions outside the type's owner (no-derivation-outside-owner/reported/readers.ts:26, no-derivation-outside-owner/reported/readers.ts:30): each reader derives the value itself.
-  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Box` or of a type holding it, or a function beside it, so readers ask for the value instead of computing it.
+  help: The readers agree only as long as every copy computes it the same way, and nothing ties the copies together. Derive it once, as a member of `Box` or of a type holding it, so readers ask for the value instead of computing it.
 
 no-detached-assertion/dependency-closed/use.ts:5:10 aexlint(no-detached-assertion)
   ~ names.at(0)!
@@ -2018,6 +2018,81 @@ no-forgeable-validated-result/reported/type-and-content-test.ts:1:17 aexlint(no-
   `ranged` rejects some inputs, then returns `{ value: number; }`, which other code can produce without that check.
   help: Code that receives a value of type `{ value: number; }` cannot tell whether it passed `ranged`, and each other place that builds or changes such a value must repeat the check or skip it. Rejection: throw at line 2.
 
+no-homeless-function/dependency-open/reader.ts:3:17 aexlint(no-homeless-function)
+  ~ wound
+  `wound` reads a `Spool` but lives in its module: move to `Spool`.
+  help: This knowledge belongs to `Spool`, but readers of `Spool` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Spool`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:11:17 aexlint(no-homeless-function)
+  ~ laneOf
+  `laneOf` reads a `Ticket` but lives in its module: move to `Ticket`.
+  help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:15:14 aexlint(no-homeless-function)
+  ~ badgeFrom
+  `badgeFrom` builds a `Badge` but lives in its module: factory on `Badge`.
+  help: This knowledge belongs to `Badge`, but readers of `Badge` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Badge`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:17:23 aexlint(no-homeless-function)
+  ~ admitted
+  `admitted` works with a `Turnstile` but lives in its module: move into `Turnstile`.
+  help: This knowledge belongs to `Turnstile`, but readers of `Turnstile` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Turnstile`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:22:23 aexlint(no-homeless-function)
+  ~ dispatched
+  `dispatched` reads the result of the `AdmitRequest` it sends to a collaborator but lives in its module: move to `AdmitRequest`.
+  help: This knowledge belongs to `AdmitRequest`, but readers of `AdmitRequest` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `AdmitRequest`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:26:23 aexlint(no-homeless-function)
+  ~ inspected
+  `inspected` reads a `Badge` but lives in its module: move to `Badge`.
+  help: This knowledge belongs to `Badge`, but readers of `Badge` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Badge`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:31:17 aexlint(no-homeless-function)
+  ~ printed
+  `printed` builds a `Badge` but lives in its module: factory on `Badge`.
+  help: This knowledge belongs to `Badge`, but readers of `Badge` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Badge`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:35:17 aexlint(no-homeless-function)
+  ~ first
+  `first` reads a `Ticket` but lives in its module: move to `Ticket`.
+  help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:39:17 aexlint(no-homeless-function)
+  ~ serialOf
+  `serialOf` reads a `Pass` but lives in its module: move to `Pass`.
+  help: This knowledge belongs to `Pass`, but readers of `Pass` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Pass`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:45:10 aexlint(no-homeless-function)
+  ~ code
+  `code` reads a `Ticket` but is grouped by name with other functions: move to `Ticket`.
+  help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:51:3 aexlint(no-homeless-function)
+  ~ of
+  `of` reads a `Ticket` but is grouped by name with other functions: move to `Ticket`.
+  help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:52:3 aexlint(no-homeless-function)
+  ~ join
+  `join` reads a `Ticket` but is grouped by name with other functions: move to `Ticket`.
+  help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:62:11 aexlint(no-homeless-function)
+  ~ serial
+  `serial` reads a `Ticket` but is a private method using no state of its class: move to `Ticket`.
+  help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
+
+no-homeless-function/reported/reported.ts:71:17 aexlint(no-homeless-function)
+  ~ announce
+  `announce` reads a `Ticket` but lives in its module: move to `Ticket`.
+  help: This knowledge belongs to `Ticket`, but readers of `Ticket` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Ticket`, where it can use the type's own members.
+
+no-homeless-function/reported/types.ts:39:17 aexlint(no-homeless-function)
+  ~ boothLabel
+  `boothLabel` lives in its module, and its callers unpack fields of a `Booth` into it: move to `Booth`.
+  help: This knowledge belongs to `Booth`, but readers of `Booth` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Booth`, where it can use the type's own members.
+
 no-inline-scan/dependency-closed/use.ts:6:5 aexlint(no-inline-scan)
   ~ sink.put(offset)
   This loop carries `offset` from one pass to the next and puts values computed from it into `sink.values`: a sequence with its own state, written inline.
@@ -2367,6 +2442,36 @@ no-positional-separator/reported/passes.ts:81:10 aexlint(no-positional-separator
 no-positional-separator/reported/passes.ts:87:5 aexlint(no-positional-separator)
   ~ if (index > 0) out += "|";
   `index > 0` places this separator by the pass's position, not by whether a piece came before it: it is only right while every pass emits a piece. Emit it between the pieces actually emitted, by joining them or by tracking whether one was emitted.
+
+no-private-step/dependency-open/keeper.ts:14:11 aexlint(no-private-step)
+  ~ entry
+  `entry` only uses `this.ledger` to call a `Ledger`: move into `Ledger`.
+  help: The method knows how to use `Ledger` and nothing of its own class, so other users of `Ledger` cannot reuse it. Make it a member of `Ledger`.
+
+no-private-step/reported/reported.ts:27:17 aexlint(no-private-step)
+  ~ locker
+  `locker` only uses `this.lockers` to call a `LockerStore`: move into `LockerStore`.
+  help: The method knows how to use `LockerStore` and nothing of its own class, so other users of `LockerStore` cannot reuse it. Make it a member of `LockerStore`.
+
+no-private-step/reported/reported.ts:33:11 aexlint(no-private-step)
+  ~ leftAt
+  `leftAt` reads a `Visit` it is given and uses only `this.watch` of its class: move to `Visit`.
+  help: The method encodes knowledge of `Visit`, which readers of that type cannot find here. Make it a member of `Visit`, given what it needs from this class.
+
+no-private-step/reported/reported.ts:37:11 aexlint(no-private-step)
+  ~ describe
+  `describe` is a private step called only by `open`: inline into `open`.
+  help: A private method called once splits its caller without encapsulating anything: the reader jumps to it and back, and the caller's real size stays hidden. Inline it, so the caller shows its whole work.
+
+no-private-step/reported/reported.ts:42:3 aexlint(no-private-step)
+  ~ #flush
+  `#flush` is a private step called only by `reset`: inline into `reset`.
+  help: A private method called once splits its caller without encapsulating anything: the reader jumps to it and back, and the caller's real size stays hidden. Inline it, so the caller shows its whole work.
+
+no-private-step/reported/reported.ts:52:11 aexlint(no-private-step)
+  ~ trimmed
+  `trimmed` is a private step called only by `summary`: inline into `summary`.
+  help: A private method called once splits its caller without encapsulating anything: the reader jumps to it and back, and the caller's real size stays hidden. Inline it, so the caller shows its whole work.
 
 no-procedural-value-dispatch/dependency-closed/f.ts:4:11 aexlint(no-procedural-value-dispatch)
   ~ kind
