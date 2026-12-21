@@ -2798,4 +2798,42 @@ Message: homeless free fromEvent, factory Delta, unpacked no
   11 | export class Delta { constructor(readonly at: number, readonly by: number) {} }
   12 | export function fromEvent(event: Event, by: number): Delta { return new Delta(event.at, by); }
      |                 ~~~~~~~~~
+  13 | export const kept: { passes: Pass[]; deltas: Delta[] } = { passes: [], deltas: [] };
+---
+
+[TestModelFacts/invalid-77 - 1]
+Diagnostic 1: homeless (12:10 - 12:17)
+Message: homeless free computed, move AnyValue, unpacked no
+  11 | export type Computed = Word | Count;
+  12 | function computed(value: AnyValue): value is Computed { return value.kind !== "flag"; }
+     |          ~~~~~~~~
+  13 | export function givenFirst(current: AnyValue, shown: boolean) { return computed(current) && !current.computation && !shown; }
+
+Diagnostic 2: homeless (13:17 - 13:26)
+Message: homeless free givenFirst, move AnyValue, unpacked no
+  12 | function computed(value: AnyValue): value is Computed { return value.kind !== "flag"; }
+  13 | export function givenFirst(current: AnyValue, shown: boolean) { return computed(current) && !current.computation && !shown; }
+     |                 ~~~~~~~~~~
+---
+
+[TestModelFacts/invalid-78 - 1]
+Diagnostic 1: homeless (3:17 - 3:22)
+Message: homeless free Toggle, move Tile, unpacked no
+   2 | export interface ToggleProps { readonly tile: Tile; readonly on: boolean }
+   3 | export function Toggle({ tile, on }: ToggleProps): string { return on ? tile.label : ""; }
+     |                 ~~~~~~
+   4 | export interface SwitchProps { readonly on: boolean }
+
+Diagnostic 2: homeless (7:17 - 7:21)
+Message: homeless free Badge, move BadgeProps, unpacked no
+   6 | export interface BadgeProps { readonly text: string }
+   7 | export function Badge(props: BadgeProps): string { return props.text; }
+     |                 ~~~~~
+   8 | export function Framed(props: BadgeProps): string { return "[" + props.text + "]"; }
+
+Diagnostic 3: homeless (8:17 - 8:22)
+Message: homeless free Framed, move BadgeProps, unpacked no
+   7 | export function Badge(props: BadgeProps): string { return props.text; }
+   8 | export function Framed(props: BadgeProps): string { return "[" + props.text + "]"; }
+     |                 ~~~~~~
 ---

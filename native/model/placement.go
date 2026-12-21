@@ -1,6 +1,8 @@
 package model
 
 import (
+	"slices"
+
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
 	"github.com/microsoft/typescript-go/shim/compiler"
@@ -477,7 +479,7 @@ func (m *Analyzer) resultOwner(fn *ast.Node) *ast.Symbol {
 	if awaited := checker.Checker_getAwaitedType(tc, t); awaited != nil {
 		t = awaited
 	}
-	if m.typeKind(t) < dataParameter {
+	if m.typeKind(t) < dataParameter || len(tc.GetSignaturesOfType(tc.GetNonNullableType(t), checker.SignatureKindConstruct)) > 0 {
 		return nil
 	}
 	return m.TypeOwner(t)
@@ -594,6 +596,12 @@ func (m *Analyzer) HomelessOf(fn *ast.Node) (Homeless, bool) {
 		return Homeless{}, false
 	}
 	r := m.typeReads(fn)
+	if built != nil && m.ownShape(built, fn) {
+		built = nil
+	}
+	r.Reads = m.withoutShapes(r.Reads, fn)
+	r.Commands = m.withoutShapes(r.Commands, fn)
+	r.Calls = m.withoutShapes(r.Calls, fn)
 	switch {
 	case len(data) == 1 && m.valueParameter(data[0]) && built != nil && built != m.TypeOwner(m.ctx.TypeChecker.GetTypeAtLocation(data[0].Name())):
 		found.Home = Home{Kind: FactoryHome, Type: built}
@@ -607,12 +615,110 @@ func (m *Analyzer) HomelessOf(fn *ast.Node) (Homeless, bool) {
 		found.Home = Home{Kind: FactoryHome, Type: built}
 	default:
 		unpacked := m.unpacked(fn)
-		if unpacked == nil {
+		if unpacked == nil || m.ownShape(unpacked, fn) {
 			return Homeless{}, false
 		}
 		found.Home = Home{Kind: MoveHome, Type: unpacked, Unpacked: true}
 	}
 	return found, true
+}
+
+// declarationHolder returns the declaration a function is written as: the function, or the variable, property or
+// object member it initializes, whose type annotation belongs to it too.
+func declarationHolder(fn *ast.Node) *ast.Node {
+	if fn.Kind == ast.KindArrowFunction || fn.Kind == ast.KindFunctionExpression {
+		return fn.Parent
+	}
+	return fn
+}
+
+// withoutShapes returns counted owners other than those that are the input shape of fn (see ownShape).
+func (m *Analyzer) withoutShapes(c counts, fn *ast.Node) counts {
+	kept := counts{}
+	for _, owner := range c.order {
+		if !m.ownShape(owner, fn) {
+			for range c.by[owner] {
+				kept.add(owner)
+			}
+		}
+	}
+	return kept
+}
+
+type shapeKey struct {
+	owner *ast.Symbol
+	fn    *ast.Node
+}
+
+// typeNames indexes, by name, the identifiers of a program's project files named like a class, interface, type alias
+// or enum the project declares, wherever they are written: in types, expressions, imports and exports. It is built
+// once per program from syntax alone and never mutated afterwards.
+var typeNames = NewShared(func(program *compiler.Program) *callSites {
+	_, declarations := Collect(program, func(n *ast.Node) bool {
+		switch n.Kind {
+		case ast.KindClassDeclaration, ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindEnumDeclaration:
+			return n.Name() != nil && n.Name().Kind == ast.KindIdentifier
+		}
+		return false
+	})
+	names := map[string]bool{}
+	for _, found := range declarations {
+		for _, declaration := range found {
+			names[declaration.Name().Text()] = true
+		}
+	}
+	_, nodes := Collect(program, func(n *ast.Node) bool { return n.Kind == ast.KindIdentifier && names[n.Text()] })
+	index := &callSites{byName: map[string][]*ast.Node{}}
+	for _, found := range nodes {
+		for _, n := range found {
+			index.byName[n.Text()] = append(index.byName[n.Text()], n)
+		}
+	}
+	return index
+})
+
+// ownShape reports whether a project type is the input shape of fn: declared in fn's module only, the declared type of
+// one of its parameters, and referenced in the program's project files nowhere but in fn's declaration (see
+// declarationHolder) and its own declarations. Such a type, as a component's props, exists for that function and has no
+// other reader to find knowledge on it, so it is no home for the function.
+func (m *Analyzer) ownShape(owner *ast.Symbol, fn *ast.Node) bool {
+	key := shapeKey{owner, fn}
+	if result, ok := m.shapes[key]; ok {
+		return result
+	}
+	if m.shapes == nil {
+		m.shapes = map[shapeKey]bool{}
+	}
+	result := m.inputShape(owner, fn)
+	m.shapes[key] = result
+	return result
+}
+
+func (m *Analyzer) inputShape(owner *ast.Symbol, fn *ast.Node) bool {
+	tc := m.ctx.TypeChecker
+	file := ast.GetSourceFileOfNode(fn)
+	if len(owner.Declarations) == 0 || slices.ContainsFunc(owner.Declarations, func(d *ast.Node) bool { return ast.GetSourceFileOfNode(d) != file }) {
+		return false
+	}
+	if !slices.ContainsFunc(fn.Parameters(), func(parameter *ast.Node) bool {
+		return parameter.Type() != nil && m.TypeOwner(tc.GetTypeAtLocation(parameter.Type())) == owner
+	}) {
+		return false
+	}
+	holder := declarationHolder(fn)
+	within := func(outer *ast.Node, n *ast.Node) bool {
+		return ast.GetSourceFileOfNode(outer) == ast.GetSourceFileOfNode(n) && encloses(outer, n)
+	}
+	for _, n := range typeNames.For(m.ctx.Program).byName[owner.Name] {
+		if within(holder, n) || slices.ContainsFunc(owner.Declarations, func(d *ast.Node) bool { return within(d, n) }) {
+			continue
+		}
+		symbol := tc.GetSymbolAtLocation(n)
+		if symbol != nil && (symbol == owner || checker.SkipAlias(symbol, tc) == owner) {
+			return false
+		}
+	}
+	return true
 }
 
 // unpacked returns the project type whose fields the calls to fn unpack, the one they unpack most, or nil: a call

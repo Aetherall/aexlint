@@ -36,6 +36,7 @@ type Analyzer struct {
 	overriddenMembers map[*ast.Node]bool
 	derivedFrom       map[*ast.Node][]*ast.Node
 	collaborators     map[*ast.Symbol]bool
+	shapes            map[shapeKey]bool
 	sharedFacts       *sharedFacts
 	provisional       map[*ast.Node]bool
 	provisionalSites  map[*ast.Node]bool

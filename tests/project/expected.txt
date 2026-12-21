@@ -2023,6 +2023,21 @@ no-homeless-function/dependency-open/reader.ts:3:17 aexlint(no-homeless-function
   `wound` reads a `Spool` but lives in its module: move to `Spool`.
   help: This knowledge belongs to `Spool`, but readers of `Spool` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Spool`, where it can use the type's own members.
 
+no-homeless-function/input-shape/shape.ts:16:17 aexlint(no-homeless-function)
+  ~ Toggle
+  `Toggle` reads a `Tile` but lives in its module: move to `Tile`.
+  help: This knowledge belongs to `Tile`, but readers of `Tile` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `Tile`, where it can use the type's own members.
+
+no-homeless-function/input-shape/shape.ts:24:17 aexlint(no-homeless-function)
+  ~ Badge
+  `Badge` reads a `BadgeProps` but lives in its module: move to `BadgeProps`.
+  help: This knowledge belongs to `BadgeProps`, but readers of `BadgeProps` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `BadgeProps`, where it can use the type's own members.
+
+no-homeless-function/input-shape/shape.ts:28:17 aexlint(no-homeless-function)
+  ~ Framed
+  `Framed` reads a `BadgeProps` but lives in its module: move to `BadgeProps`.
+  help: This knowledge belongs to `BadgeProps`, but readers of `BadgeProps` cannot find it here, so the next one writes it again. A module, a static-only class or an object of functions groups code by name, not by what it knows. Put it on `BadgeProps`, where it can use the type's own members.
+
 no-homeless-function/reported/reported.ts:11:17 aexlint(no-homeless-function)
   ~ laneOf
   `laneOf` reads a `Ticket` but lives in its module: move to `Ticket`.

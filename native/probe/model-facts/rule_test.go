@@ -2029,7 +2029,29 @@ export type Refusal = "missing" | "late";
 export function refusal(badge: AnyBadge | undefined): Refusal | undefined { return badge?.serial ? undefined : "missing"; }
 export class Event { constructor(readonly at: number) {} describe() { return String(this.at); } }
 export class Delta { constructor(readonly at: number, readonly by: number) {} }
-export function fromEvent(event: Event, by: number): Delta { return new Delta(event.at, by); }`, Options: only("homeless"), Errors: facts("homeless", 4)},
+export function fromEvent(event: Event, by: number): Delta { return new Delta(event.at, by); }
+export const kept: { passes: Pass[]; deltas: Delta[] } = { passes: [], deltas: [] };`, Options: only("homeless"), Errors: facts("homeless", 4)},
+			{Code: `type Constructor<T> = new (...args: any[]) => T;
+function Valued<C>(_kind?: Constructor<C>) {
+  abstract class Valued { public computation: C | undefined; clone() { return this; } }
+  return Valued;
+}
+export class Word extends Valued<string>() { readonly kind = "word"; }
+export class Count extends Valued<number>() { readonly kind = "count"; }
+export class Flag extends Valued<boolean>() { readonly kind = "flag"; }
+const kinds = [Word, Count, Flag] as const;
+export type AnyValue = InstanceType<(typeof kinds)[number]>;
+export type Computed = Word | Count;
+function computed(value: AnyValue): value is Computed { return value.kind !== "flag"; }
+export function givenFirst(current: AnyValue, shown: boolean) { return computed(current) && !current.computation && !shown; }`, Options: only("homeless"), Errors: facts("homeless", 2)},
+			{Code: `export interface Tile { readonly label: string }
+export interface ToggleProps { readonly tile: Tile; readonly on: boolean }
+export function Toggle({ tile, on }: ToggleProps): string { return on ? tile.label : ""; }
+export interface SwitchProps { readonly on: boolean }
+export const Switch = ({ on }: SwitchProps): string => (on ? "on" : "off");
+export interface BadgeProps { readonly text: string }
+export function Badge(props: BadgeProps): string { return props.text; }
+export function Framed(props: BadgeProps): string { return "[" + props.text + "]"; }`, Options: only("homeless"), Errors: facts("homeless", 3)},
 		},
 	)
 }
