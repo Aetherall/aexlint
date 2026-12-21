@@ -2064,6 +2064,16 @@ export function fieldOf(step: Clear): string { return step.field.toString(); }
 export function narrowed(step: AnyStep): number { if (step instanceof SetAmount) { return step.field.length; } return 0; }
 export function inst(step: SetAmount): boolean { return step.amount instanceof Amount; }
 export function whole(step: AnyStep): string { return step.field.toString(); }`, Options: only("homeless"), Errors: facts("homeless", 6)},
+			{Code: `type Made<S> = { readonly [K in keyof S]: S[K] extends new (...args: any[]) => infer I ? I : S[K] };
+declare function Shape<S>(shape: S): new (props: Made<S>) => Made<S>;
+declare function Either<S>(of: S): { readonly $inline: Made<S>[keyof S] } & S;
+export class Amount { constructor(readonly cents: number) {} }
+export class SetAmount extends Shape({ amount: Amount, field: String }) { describe() { return "set"; } }
+export class Clear extends Shape({ field: String }) { describe() { return "clear"; } }
+export const AnyStep = Either({ SetAmount, Clear });
+export type AnyStep = (typeof AnyStep)["$inline"];
+export function sets(step: AnyStep): boolean { return step instanceof SetAmount && step.amount instanceof Amount; }
+export function steps(): AnyStep[] { return []; }`, Options: only("homeless"), Errors: facts("homeless", 1)},
 		},
 	)
 }

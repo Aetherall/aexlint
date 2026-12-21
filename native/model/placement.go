@@ -564,11 +564,21 @@ func (m *Analyzer) valueParameter(parameter *ast.Node) bool {
 	return false
 }
 
-// collaboratorParameter reports whether a parameter's type is a project collaborator (see Collaborator), or a type from
-// outside the project that offers methods.
+// collaboratorParameter reports whether a parameter's type is a project collaborator (see Collaborator), a type from
+// outside the project that offers methods, or a union with no owner of its own whose project members are all
+// collaborators.
 func (m *Analyzer) collaboratorParameter(parameter *ast.Node) bool {
-	if owner := m.TypeOwner(m.ctx.TypeChecker.GetTypeAtLocation(parameter.Name())); owner != nil {
+	tc := m.ctx.TypeChecker
+	t := tc.GetTypeAtLocation(parameter.Name())
+	if owner := m.TypeOwner(t); owner != nil {
 		return m.Collaborator(owner)
+	}
+	if t = tc.GetNonNullableType(t); t.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range t.Types() {
+			if owner := m.TypeOwner(member); owner != nil && !m.Collaborator(owner) {
+				return false
+			}
+		}
 	}
 	return true
 }

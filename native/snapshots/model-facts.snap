@@ -2880,3 +2880,12 @@ Message: homeless free whole, move AnyStep, unpacked no
   12 | export function whole(step: AnyStep): string { return step.field.toString(); }
      |                 ~~~~~
 ---
+
+[TestModelFacts/invalid-80 - 1]
+Diagnostic 1: homeless (9:17 - 9:20)
+Message: homeless free sets, move AnyStep, unpacked no
+   8 | export type AnyStep = (typeof AnyStep)["$inline"];
+   9 | export function sets(step: AnyStep): boolean { return step instanceof SetAmount && step.amount instanceof Amount; }
+     |                 ~~~~
+  10 | export function steps(): AnyStep[] { return []; }
+---
