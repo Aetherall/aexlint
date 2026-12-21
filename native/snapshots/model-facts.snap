@@ -3054,6 +3054,20 @@ Message: homeless free retryOf, move Settings, unpacked no
   24 | export function receiptOf(settings: Settings) { return new Receipt(settings.url, settings.retries); }
   25 | export function retryOf(settings: Settings) { return () => settings.retries; }
      |                 ~~~~~~~
+  26 | export type Code = string & { readonly brand: "code" };
+
+Diagnostic 4: homeless (27:17 - 27:22)
+Message: homeless free codeOf, factory Code, unpacked no
+  26 | export type Code = string & { readonly brand: "code" };
+  27 | export function codeOf(settings: Settings) { return settings.url as Code; }
+     |                 ~~~~~~
+  28 | export function verdictOf(settings: Settings) { return settings.retries > 0 ? ([true] as const) : ([false, "none"] as const); }
+
+Diagnostic 5: homeless (28:17 - 28:25)
+Message: homeless free verdictOf, move Settings, unpacked no
+  27 | export function codeOf(settings: Settings) { return settings.url as Code; }
+  28 | export function verdictOf(settings: Settings) { return settings.retries > 0 ? ([true] as const) : ([false, "none"] as const); }
+     |                 ~~~~~~~~~
 ---
 
 [TestModelFacts/invalid-88 - 1]

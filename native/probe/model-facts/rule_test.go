@@ -2179,7 +2179,10 @@ export function labelled(settings: Settings, clock: Clock): Labelled {
   return { transport: transportFor(settings, clock), label: settings.url };
 }
 export function receiptOf(settings: Settings) { return new Receipt(settings.url, settings.retries); }
-export function retryOf(settings: Settings) { return () => settings.retries; }`, Options: only("homeless"), Errors: facts("homeless", 3)},
+export function retryOf(settings: Settings) { return () => settings.retries; }
+export type Code = string & { readonly brand: "code" };
+export function codeOf(settings: Settings) { return settings.url as Code; }
+export function verdictOf(settings: Settings) { return settings.retries > 0 ? ([true] as const) : ([false, "none"] as const); }`, Options: only("homeless"), Errors: facts("homeless", 5)},
 			{Code: `declare global { interface Array<T> { readonly extra?: T } }
 export interface Item { readonly price: number }
 export interface Printer { print(line: string): void }

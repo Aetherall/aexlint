@@ -720,10 +720,10 @@ func (m *Analyzer) collaboratorParameter(parameter *ast.Node) bool {
 	return true
 }
 
-// composes reports whether fn builds services rather than a value: its result, awaited, is a service (see service) or
-// a record of them, an object whose every property holds a service or a function, at least one a service, and with a
-// union, each of its members is. Such a function is a composition root, wiring collaborators together: no type it reads
-// or builds is a home for that.
+// composes reports whether fn builds services rather than a value: its result, awaited, is a collaborator (see
+// service) or a record of them, an object whose every property holds a collaborator or a function, at least one a
+// collaborator, and with a union, each of its members is. Such a function is a composition root, wiring collaborators
+// together: no type it reads or builds is a home for that.
 func (m *Analyzer) composes(fn *ast.Node) bool {
 	tc := m.ctx.TypeChecker
 	signature := tc.GetSignatureFromDeclaration(fn)
@@ -763,13 +763,11 @@ func (m *Analyzer) composes(fn *ast.Node) bool {
 	return true
 }
 
-// service reports whether a value of type t offers behaviour rather than data: a project collaborator, or an object
-// offering methods whose type is declared outside the project and the default library.
+// service reports whether a value of type t is a project collaborator. Types from outside the project are not judged:
+// a buffer, a path or a branded string offers methods too, and is data.
 func (m *Analyzer) service(t *checker.Type) bool {
-	if owner := m.TypeOwner(t); owner != nil {
-		return m.Collaborator(owner)
-	}
-	return m.typeKind(t) == behaviourParameter && !ProjectSymbol(m.ctx.TypeChecker.GetNonNullableType(t).Symbol())
+	owner := m.TypeOwner(t)
+	return owner != nil && m.Collaborator(owner)
 }
 
 // HomelessOf reads fn as a homeless function: a free function, a member of a static-only class or an object of
