@@ -604,19 +604,14 @@ const (
 	behaviourParameter
 )
 
-// libraryType reports whether every declaration of a type's symbol is in the default library, as for arrays, maps
-// and dates: values, whatever methods they offer.
+// libraryType reports whether a type's symbol is declared in the default library, as for arrays, maps and dates:
+// values, whatever methods they offer. Declarations merged into it elsewhere, as typings augmenting Array, do not
+// make it another type.
 func (m *Analyzer) libraryType(t *checker.Type) bool {
 	symbol := t.Symbol()
-	if symbol == nil || len(symbol.Declarations) == 0 {
-		return false
-	}
-	for _, declaration := range symbol.Declarations {
-		if !utils.IsSourceFileDefaultLibrary(m.ctx.Program, ast.GetSourceFileOfNode(declaration)) {
-			return false
-		}
-	}
-	return true
+	return symbol != nil && slices.ContainsFunc(symbol.Declarations, func(declaration *ast.Node) bool {
+		return utils.IsSourceFileDefaultLibrary(m.ctx.Program, ast.GetSourceFileOfNode(declaration))
+	})
 }
 
 func (m *Analyzer) parameterKind(parameter *ast.Node) parameterKind {

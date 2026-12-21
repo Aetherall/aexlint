@@ -3041,3 +3041,11 @@ Message: homeless free retryOf, move Settings, unpacked no
   25 | export function retryOf(settings: Settings) { return () => settings.retries; }
      |                 ~~~~~~~
 ---
+
+[TestModelFacts/invalid-88 - 1]
+Diagnostic 1: homeless (4:17 - 4:24)
+Message: homeless free printAll, move Item, unpacked no
+   3 | export interface Printer { print(line: string): void }
+   4 | export function printAll(items: Item[], printer: Printer) { printer.print(items.map((item) => item.price).join(",")); }
+     |                 ~~~~~~~~
+---

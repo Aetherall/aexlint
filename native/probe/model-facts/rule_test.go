@@ -2176,6 +2176,10 @@ export function labelled(settings: Settings, clock: Clock): Labelled {
 }
 export function receiptOf(settings: Settings) { return new Receipt(settings.url, settings.retries); }
 export function retryOf(settings: Settings) { return () => settings.retries; }`, Options: only("homeless"), Errors: facts("homeless", 3)},
+			{Code: `declare global { interface Array<T> { readonly extra?: T } }
+export interface Item { readonly price: number }
+export interface Printer { print(line: string): void }
+export function printAll(items: Item[], printer: Printer) { printer.print(items.map((item) => item.price).join(",")); }`, Options: only("homeless"), Errors: facts("homeless", 1)},
 		},
 	)
 }
