@@ -2131,6 +2131,11 @@ export function Shared(name: string) {
   class Shared { readonly name = name; owner(lock: Lock) { return ownerOf(lock); } }
   return [ownerOf(new Lock(name, 0)), Shared];
 }`, Options: only("homeless"), Errors: facts("homeless", 5)},
+			{Code: `export interface Run { readonly start: number; readonly end: number }
+export interface Piece { readonly start: number; readonly end: number }
+export function overlap(aStart: number, aEnd: number, bStart: number, bEnd: number) { return Math.min(aEnd, bEnd) - Math.max(aStart, bStart); }
+export function lineUp(run: Run, piece: Piece) { return overlap(run.start, run.end, piece.start, piece.end); }
+export function lineUpAgain(run: Run, piece: Piece) { return overlap(piece.start, piece.end, run.start, run.end) + overlap(run.start, run.end, piece.start, piece.end); }`, Options: only("homeless"), Errors: facts("homeless", 3)},
 			{Code: `export class Shipped { constructor(readonly id: string, readonly lines: string[]) {} }
 export class Returned { constructor(readonly id: string) {} }
 export class BillCommand { constructor(readonly id: string) {} static forLine(id: string, line: string) { return new BillCommand(id + line); } }

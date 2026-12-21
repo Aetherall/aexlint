@@ -2976,6 +2976,28 @@ Message: homeless free Shared, move Lock, unpacked no
 ---
 
 [TestModelFacts/invalid-85 - 1]
+Diagnostic 1: homeless (3:17 - 3:23)
+Message: homeless free overlap, move Run, unpacked yes
+   2 | export interface Piece { readonly start: number; readonly end: number }
+   3 | export function overlap(aStart: number, aEnd: number, bStart: number, bEnd: number) { return Math.min(aEnd, bEnd) - Math.max(aStart, bStart); }
+     |                 ~~~~~~~
+   4 | export function lineUp(run: Run, piece: Piece) { return overlap(run.start, run.end, piece.start, piece.end); }
+
+Diagnostic 2: homeless (4:17 - 4:22)
+Message: homeless free lineUp, move Run, unpacked no
+   3 | export function overlap(aStart: number, aEnd: number, bStart: number, bEnd: number) { return Math.min(aEnd, bEnd) - Math.max(aStart, bStart); }
+   4 | export function lineUp(run: Run, piece: Piece) { return overlap(run.start, run.end, piece.start, piece.end); }
+     |                 ~~~~~~
+   5 | export function lineUpAgain(run: Run, piece: Piece) { return overlap(piece.start, piece.end, run.start, run.end) + overlap(run.start, run.end, piece.start, piece.end); }
+
+Diagnostic 3: homeless (5:17 - 5:27)
+Message: homeless free lineUpAgain, move Piece, unpacked no
+   4 | export function lineUp(run: Run, piece: Piece) { return overlap(run.start, run.end, piece.start, piece.end); }
+   5 | export function lineUpAgain(run: Run, piece: Piece) { return overlap(piece.start, piece.end, run.start, run.end) + overlap(run.start, run.end, piece.start, piece.end); }
+     |                 ~~~~~~~~~~~
+---
+
+[TestModelFacts/invalid-86 - 1]
 Diagnostic 1: step (11:17 - 11:26)
 Message: step onReturned, 1 calls, inline into on
   10 |   private async onShipped({ id, lines }: Shipped) { await Promise.all(lines.map((line) => this.bus.execute(BillCommand.forLine(id, line)))); }

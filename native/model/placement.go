@@ -871,13 +871,15 @@ func (m *Analyzer) inputShape(owner *ast.Symbol, fn *ast.Node) bool {
 }
 
 // unpacked returns the project type whose fields the calls to fn unpack, the one they unpack most, or nil: a call
-// unpacks a value when two or more of its primitive arguments read a property of one variable or of this.
+// unpacks a value when two or more of its primitive arguments read a property of one variable or of this, the one read
+// most, the first in argument order on a tie.
 func (m *Analyzer) unpacked(fn *ast.Node) *ast.Symbol {
 	tc := m.ctx.TypeChecker
 	found := counts{}
 	for _, call := range m.callsOf(fn) {
 		roots := map[any]int{}
 		owners := map[any]*ast.Symbol{}
+		var order []any
 		for _, argument := range call.Arguments() {
 			argument = Unwrap(argument)
 			if argument.Kind != ast.KindPropertyAccessExpression || m.typeKind(tc.GetTypeAtLocation(argument)) != primitiveParameter {
@@ -897,13 +899,16 @@ func (m *Analyzer) unpacked(fn *ast.Node) *ast.Symbol {
 				continue
 			}
 			if owner := m.Owner(root); owner != nil {
+				if roots[key] == 0 {
+					order = append(order, key)
+				}
 				roots[key]++
 				owners[key] = owner
 			}
 		}
 		var best any
-		for key, count := range roots {
-			if count >= 2 && (best == nil || count > roots[best]) {
+		for _, key := range order {
+			if count := roots[key]; count >= 2 && (best == nil || count > roots[best]) {
 				best = key
 			}
 		}
